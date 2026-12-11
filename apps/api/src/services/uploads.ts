@@ -51,6 +51,7 @@ export async function acceptUpload(userId: string, file: StoredFile, documentId?
     id: document.id,
     title: document.title,
     status: version.status,
+    flags: version.flags,
     createdAt: document.createdAt,
   };
 }

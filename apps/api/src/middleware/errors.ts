@@ -13,11 +13,12 @@ export class AppError extends Error {
   }
 }
 
-// An AI provider rate-limited us: the client should retry, not treat it as a refusal or a bug.
-// Gemini errors carry `status`, Voyage errors `statusCode`.
+// An AI provider rate-limited us (429) or is temporarily unavailable (503): the client should
+// retry, not treat it as a refusal or a bug. Gemini errors carry `status`, Voyage `statusCode`.
 export function rethrowIfRateLimited(err: unknown) {
   const { status, statusCode } = (err ?? {}) as { status?: unknown; statusCode?: unknown };
-  if (status === 429 || statusCode === 429) {
+  const code = status ?? statusCode;
+  if (code === 429 || code === 503) {
     throw new AppError(503, "The answer service is busy, try again shortly");
   }
 }
