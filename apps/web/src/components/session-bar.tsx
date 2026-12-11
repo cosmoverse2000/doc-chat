@@ -24,6 +24,9 @@ export function SessionBar() {
   return (
     <p className="mt-4 text-sm">
       Signed in as {data.user.email}{" "}
+      <Link className="underline" href="/documents">
+        Documents
+      </Link>{" "}
       <button className="underline" onClick={() => authClient.signOut()}>
         Sign out
       </button>

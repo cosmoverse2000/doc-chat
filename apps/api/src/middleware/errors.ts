@@ -1,6 +1,7 @@
 import { STATUS_CODES } from "node:http";
 
 import type { ErrorRequestHandler } from "express";
+import { MulterError } from "multer";
 import { ZodError } from "zod";
 
 export class AppError extends Error {
@@ -15,6 +16,13 @@ export class AppError extends Error {
 export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
   if (err instanceof AppError) {
     res.status(err.status).json({ error: err.message });
+    return;
+  }
+  if (err instanceof MulterError) {
+    const tooLarge = err.code === "LIMIT_FILE_SIZE";
+    res
+      .status(tooLarge ? 413 : 400)
+      .json({ error: tooLarge ? "File too large" : "Invalid upload" });
     return;
   }
   if (err instanceof ZodError) {

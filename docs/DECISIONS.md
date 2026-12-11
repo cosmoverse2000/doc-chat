@@ -17,3 +17,6 @@
 | 13 | Auth guard is server-side only (requireUser on API routes); web redirects are client-side | Cookie-only proxy checks are not secure, and the API is the trust boundary | Brief flash before a redirect on protected pages |
 | 14 | Better Auth (httpOnly session cookie, DB-backed) instead of hand-rolled JWT access/refresh | Same-origin app needs no token pair; revocable sessions; no custom hashing or CSRF code | One more dependency; sessions cost a DB lookup per request |
 | 15 | No Postgres RLS; isolation by user_id in repository functions + cross-user test | RLS needs a non-superuser role, per-transaction SET LOCAL and worker handling: too heavy for the scope | No DB-level backstop if a repo function forgets the filter (README: defense-in-depth not built) |
+| 16 | pg-boss worker runs inside the API process | No extra container or entrypoint; compose stays simple | One instance; long parses share CPU with requests |
+| 17 | TXT/MD skip LlamaParse and are read as one page; PDF type checked by `%PDF-` magic bytes + MIME allowlist | Saves free-tier parse quota; client MIME alone is spoofable | TXT/MD citations show page 1 only |
+| 18 | Chunk size capped by characters (~1500), not tokens | No tokenizer dependency; voyage truncates safely anyway | Chunk sizes vary in tokens |
