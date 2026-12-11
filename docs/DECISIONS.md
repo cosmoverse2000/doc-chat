@@ -13,3 +13,7 @@
 | 9 | pg-boss for ingestion jobs | Uploads don't block, retries come built in, and there's no Redis | Polling for status |
 | 10 | Migrate on API boot (drizzle `migrate`), pgvector enabled via a custom first migration | `docker compose up` works from a clean clone with no manual step | Boot runs DDL; fine for a single instance |
 | 11 | Embedding dimension fixed at 1024 in the schema | voyage-4 default, and HNSW needs a fixed size | Changing model dimension needs a migration and re-embed |
+| 12 | Better Auth tables use text ids; domain tables get a FK to user.id with ON DELETE CASCADE | The DB enforces ownership and deleting a user removes their data | Auth schema is generated and must be regenerated if plugins are added |
+| 13 | Auth guard is server-side only (requireUser on API routes); web redirects are client-side | Cookie-only proxy checks are not secure, and the API is the trust boundary | Brief flash before a redirect on protected pages |
+| 14 | Better Auth (httpOnly session cookie, DB-backed) instead of hand-rolled JWT access/refresh | Same-origin app needs no token pair; revocable sessions; no custom hashing or CSRF code | One more dependency; sessions cost a DB lookup per request |
+| 15 | No Postgres RLS; isolation by user_id in repository functions + cross-user test | RLS needs a non-superuser role, per-transaction SET LOCAL and worker handling: too heavy for the scope | No DB-level backstop if a repo function forgets the filter (README: defense-in-depth not built) |

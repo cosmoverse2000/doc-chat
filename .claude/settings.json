@@ -1,0 +1,76 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Read",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/docs/check.mjs\" --hook-read"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/docs/check.mjs\" --hook-stop"
+          }
+        ]
+      }
+    ]
+  },
+  "sandbox": {
+    "excludedCommands": ["gh *", "git push *", "git fetch *", "git pull *"]
+  },
+  "permissions": {
+    "deny": [
+      "Read(/**/.env.prod)",
+      "Read(/**/.env.eu)",
+      "Read(/**/.env.local)",
+      "Read(/**/.env.local.*)",
+      "Read(/**/secrets.env)",
+      "Read(/**/secrets.env.prod)",
+      "Read(/**/secrets.env.cp-*)",
+      "Read(/**/rendered.yaml)",
+      "Read(/**/*.pem)",
+      "Read(/**/*.key)",
+      "Edit(/**/.env)",
+      "Edit(/**/.env.prod)",
+      "Edit(/**/.env.eu)",
+      "Edit(/**/.env.local)",
+      "Edit(/**/.env.local.*)",
+      "Edit(/**/secrets.env)",
+      "Edit(/**/secrets.env.prod)",
+      "Edit(/**/secrets.env.cp-*)",
+      "Edit(/**/rendered.yaml)",
+      "Edit(/**/*.pem)",
+      "Edit(/**/*.key)"
+    ],
+    "ask": [
+      "Bash(make)",
+      "Bash(make *)",
+      "Bash(helm *)",
+      "Bash(kubectl *)",
+      "Bash(ssh *)",
+      "Bash(scp *)",
+      "Bash(bash *scripts/*)",
+      "Bash(sh *scripts/*)",
+      "Bash(./*)",
+      "Bash(scripts/*)",
+      "Bash(git push *)",
+      "Bash(/*scripts/*)",
+      "Bash(gh workflow *)",
+      "Bash(gh pr merge *)",
+      "Bash(gh run rerun *)",
+      "Bash(gh run cancel *)",
+      "Bash(gh api *)",
+      "Bash(gh release *)",
+      "Bash(gh secret *)",
+      "Bash(gh variable *)",
+      "Bash(gh repo *)"
+    ]
+  }
+}

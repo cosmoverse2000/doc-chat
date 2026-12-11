@@ -14,6 +14,7 @@ users/sessions (Better Auth) · documents(id, user_id, title) · document_versio
 ## Verified API notes (Context7, 2026-12-11)
 - Better Auth + Express 5: `app.all("/api/auth/*splat", toNodeHandler(auth))` goes BEFORE `express.json()`. Session lookup: `auth.api.getSession({ headers: fromNodeHeaders(req.headers) })`.
 - Drizzle: native `vector('embedding', { dimensions })` with `index().using('hnsw', col.op('vector_cosine_ops'))`. tsvector is a `customType` with `.generatedAlwaysAs(sql\`to_tsvector('english', ...)\`)` and a GIN index. RRF uses raw `sql`.
+- Better Auth (S2): `drizzleAdapter(db, { provider: "pg" })` from `better-auth/adapters/drizzle`; schema via `npx auth@latest generate`; client `createAuthClient` from `better-auth/react` (`signUp.email`, `signIn.email`, `signOut`, `useSession`). Next middleware cookie checks are optimistic only, so the API is the trust boundary.
 - Gemini: package `@google/genai` (the old `@google/generative-ai` is deprecated). Use `ai.models.generateContent` with `systemInstruction` and `responseJsonSchema` for `{answer, citations:[n]}`. Model id only from env (`GEMINI_MODEL`). Check the current flash id with `ai.models.list()`.
 - LlamaParse: package `llama-cloud-services` (TS). Its JSON result returns `pages[]` with per-page markdown. Options include tables as markdown and `merge_tables_across_pages_in_markdown`.
 - Voyage: voyage-4 embeddings. For rerank, check whether rerank-3 or rerank-2.5 is available on the free key.
