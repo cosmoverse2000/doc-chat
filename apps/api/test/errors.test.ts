@@ -15,8 +15,8 @@ describe("error middleware", () => {
     expect(res.body).toEqual({ error: "Bad Request" });
   });
 
-  it("turns a Gemini or Voyage 429 into a 503 the client can retry", () => {
-    for (const err of [{ status: 429 }, { statusCode: 429 }]) {
+  it("turns a Gemini or Voyage 429 or 503 into a 503 the client can retry", () => {
+    for (const err of [{ status: 429 }, { statusCode: 429 }, { status: 503 }, { statusCode: 503 }]) {
       expect(() => rethrowIfRateLimited(err)).toThrow(
         expect.objectContaining({ status: 503 }),
       );

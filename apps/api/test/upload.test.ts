@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import { join } from "node:path";
 
+import { documentSchema } from "@doc-chat/shared";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -62,6 +63,17 @@ describe("POST /api/documents", () => {
 
     const list = await a.agent.get("/api/documents");
     expect(list.body).toMatchObject([{ id: res.body.id, status: "processing" }]);
+  });
+
+  it("returns a body the web client's shared schema accepts", async () => {
+    const a = await signUpUser();
+    const res = await a.agent
+      .post("/api/documents")
+      .attach("file", Buffer.from("Hello"), { filename: "s.txt", contentType: "text/plain" });
+    const version = await versionOf(res.body.id);
+    if (version) storedKeys.push(version.fileKey);
+
+    expect(documentSchema.safeParse(res.body).success).toBe(true);
   });
 
   it("hides the upload from another user", async () => {
