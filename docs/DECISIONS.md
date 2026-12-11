@@ -11,3 +11,5 @@
 | 7 | Old version chunks are deleted on flip | Old content can never be retrieved | No "ask about v1" |
 | 8 | Same-origin via a Next rewrite | Avoids cross-site cookie and CORS bugs with Better Auth | The API isn't exposed separately |
 | 9 | pg-boss for ingestion jobs | Uploads don't block, retries come built in, and there's no Redis | Polling for status |
+| 10 | Migrate on API boot (drizzle `migrate`), pgvector enabled via a custom first migration | `docker compose up` works from a clean clone with no manual step | Boot runs DDL; fine for a single instance |
+| 11 | Embedding dimension fixed at 1024 in the schema | voyage-4 default, and HNSW needs a fixed size | Changing model dimension needs a migration and re-embed |
