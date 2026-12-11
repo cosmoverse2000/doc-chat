@@ -43,11 +43,21 @@ export async function getChat(userId: string, chatId: string) {
   return { ...chat, messages: rows };
 }
 
-// undefined when the chat doesn't exist or isn't the user's; the first question names the chat
-export async function addMessage(
+export async function ownsChat(userId: string, chatId: string) {
+  const [chat] = await db
+    .select({ id: chats.id })
+    .from(chats)
+    .where(and(eq(chats.id, chatId), eq(chats.userId, userId)));
+  return chat !== undefined;
+}
+
+// Stores a question and its answer together; undefined when the chat doesn't exist or isn't the
+// user's. The first question names the chat.
+export async function addExchange(
   userId: string,
   chatId: string,
-  message: { role: "user" | "assistant"; content: string; citations: Citation[] },
+  question: { content: string; askedAt: Date },
+  answer: { content: string; citations: Citation[] },
 ) {
   return db.transaction(async (tx) => {
     const [chat] = await tx
@@ -55,16 +65,22 @@ export async function addMessage(
       .from(chats)
       .where(and(eq(chats.id, chatId), eq(chats.userId, userId)));
     if (!chat) return undefined;
-    const [row] = await tx
+    await tx.insert(messages).values({
+      chatId,
+      userId,
+      role: "user",
+      content: question.content,
+      citations: [],
+      createdAt: question.askedAt,
+    });
+    const [reply] = await tx
       .insert(messages)
-      .values({ chatId, userId, ...message })
+      .values({ chatId, userId, role: "assistant", ...answer, createdAt: new Date() })
       .returning(messageColumns);
-    if (message.role === "user") {
-      await tx
-        .update(chats)
-        .set({ title: message.content.slice(0, TITLE_LENGTH) })
-        .where(and(eq(chats.id, chatId), isNull(chats.title)));
-    }
-    return row;
+    await tx
+      .update(chats)
+      .set({ title: question.content.slice(0, TITLE_LENGTH) })
+      .where(and(eq(chats.id, chatId), isNull(chats.title)));
+    return reply;
   });
 }

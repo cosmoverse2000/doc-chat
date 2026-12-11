@@ -1,6 +1,6 @@
 # Progress (update at the end of every session)
 
-**Current slice:** S4 built (all 8 D-lines ✅), waiting for your `feat(S4)` commit, then `/slice-review S4`
+**Current slice:** S4 committed and reviewed; review fixes 1–2 built, waiting for your `fix(S4)` commit
 **Next step:** S5 versioning, hard delete (including cited snippets in `messages.citations`), injection flag + test doc
 
 ## Done
@@ -13,9 +13,10 @@
 ## Blockers / needs from Anshul
 - [ ] `.env` needs `WEB_ORIGIN=http://localhost:3000` and a `BETTER_AUTH_SECRET` of 32+ characters (the current one works).
 - [ ] A dev user `curl-check-s2@example.com` is left in the local DB from the curl check (delete or ignore).
-- [ ] Voyage free key without a payment method allows 3 requests/min (each question = 2). Adding a card at dashboard.voyageai.com keeps the free tokens and lifts the limit; otherwise the demo will hit "busy, try again" (503).
 - [ ] Dev user `curl-check-s4@example.com` (password `password1234`) with the Indigo-7 test file and one chat is left in the local DB.
 - [ ] Later (you asked): chat history in the prompt for follow-ups, and streaming replies.
+- [ ] Later, to explore: DSPy (free, open source) for tuning the answer prompt against the eval set. Also the "jev" library you mentioned (name unclear, confirm it).
+- [ ] S4 review leftovers: `AGENTS.md` points to `.Codex/rules/` (should be `.claude/rules/`); the chat view doesn't redirect to /login on an expired session.
 - [ ] Before the demo, upload one long real-world table PDF at :3000/documents (S3-D7 was proven with a small hand-made PDF; I didn't use your personal PDFs).
 - [ ] Better Auth logs that it can't find the client IP behind the Next rewrite, so all clients share one rate-limit bucket (from the S2 fix; set `advanced.ipAddress`).
 - [ ] Dev user `curl-check-s3@example.com` and its docs `s3-check.md`, `s3-table.pdf` are left in the local DB.
@@ -24,6 +25,7 @@
 - [ ] Optional: email Annu asking for a 24h extension
 
 ## Session log
+- 2026-12-12 S4 review: Opus 5.5, slice-review + TDD skill. Correctness and quality passes run inline (simplify would have edited files before your go). Fixed 1) failed answers leaving orphaned or duplicated questions, 2) a Gemini parse error that could log document text; both tests ran red first. Voyage payment added, so the 3 RPM limit is gone.
 - 2026-12-11 S4: Opus 5.5, slice-plan + slice-build + TDD skill + gemini-api-dev skill + Context7 (Voyage, genai, pgvector) + Gemini docs (web-fetch) + SDK types. Retrieval, citation, answer and chat-route tests ran red first. Then the real run: compose on :3000 with real keys (Indigo-7 script: 3 cited answers, salary refused) and a Chrome devtools click-through of `/chat`. Checks: typecheck, lint, vitest 56/56. Docker, curl and vitest needed the sandbox off. One 500 came from the web proxy reusing a connection to the replaced api container (not a code bug).
 - 2026-12-11 S3 review: code-review (medium) found 6 important issues and 4 nits; fixed 1–6 with tests that failed first (33/33 green). The nits (overlapping polls, empty doc marked ready, binary .txt, duplicated status enum and error shape) are deferred. Test docs live in gitignored `storage/` (README has the Indigo-7 script for S4–S6).
 - 2026-12-11 S3: Opus 5.5, slice-plan + slice-build + TDD skill + Context7 (pg-boss, Voyage, multer, LlamaParse); LlamaParse TS API read from installed types. Chunking, upload and ingest tests ran red first. Checks: typecheck, lint, vitest 24/24, compose build + real Voyage ingest of a markdown file. Docker and curl to :3000 needed the sandbox off; npm used a temp cache.

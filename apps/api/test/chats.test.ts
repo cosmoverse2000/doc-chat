@@ -82,6 +82,17 @@ describe("chats", () => {
     expect(res.body).toMatchObject({ role: "assistant", content: REFUSAL, citations: [] });
   });
 
+  it("stores nothing when answering fails, so a retry doesn't duplicate the question", async () => {
+    vi.mocked(generateAnswer).mockRejectedValue(new Error("Gemini request failed"));
+    const id = await newChat();
+
+    await owner.post(`/api/chats/${id}/messages`).send({ content: "Refunds?" }).expect(500);
+
+    const chat = await owner.get(`/api/chats/${id}`).expect(200);
+    expect(chat.body.messages).toEqual([]);
+    expect(chat.body.title).toBeNull();
+  });
+
   it("rejects an empty question with 400", async () => {
     const id = await newChat();
     await owner.post(`/api/chats/${id}/messages`).send({ content: "  " }).expect(400);

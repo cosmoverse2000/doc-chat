@@ -5,7 +5,7 @@ import { generateAnswer } from "../ai/llm.js";
 import { rerank } from "../ai/rerank.js";
 import { env } from "../env.js";
 import { AppError } from "../middleware/errors.js";
-import { addMessage } from "../repos/chats.js";
+import { addExchange, ownsChat } from "../repos/chats.js";
 import { type RetrievedChunk, searchChunks } from "../repos/chunks.js";
 
 export const REFUSAL = "I couldn't find this in your documents.";
@@ -79,12 +79,12 @@ export async function answerQuestion(userId: string, question: string): Promise<
   };
 }
 
-// Stores the question first, so the owner check happens before any AI call
+// Owner check before any AI call; nothing is stored unless an answer (or refusal) comes back
 export async function askInChat(userId: string, chatId: string, question: string) {
-  const asked = await addMessage(userId, chatId, { role: "user", content: question, citations: [] });
-  if (!asked) throw new AppError(404, "Not found");
+  if (!(await ownsChat(userId, chatId))) throw new AppError(404, "Not found");
+  const askedAt = new Date();
   const answer = await answerQuestion(userId, question);
-  const reply = await addMessage(userId, chatId, { role: "assistant", ...answer });
+  const reply = await addExchange(userId, chatId, { content: question, askedAt }, answer);
   if (!reply) throw new AppError(404, "Not found");
   return reply;
 }

@@ -41,7 +41,10 @@ async function create(system: string, prompt: string) {
 
 export async function generateAnswer(system: string, prompt: string): Promise<LlmAnswer> {
   const interaction = await create(system, prompt);
-  const parsed = answerSchema.safeParse(JSON.parse(interaction.output_text ?? ""));
-  if (!parsed.success) throw new Error("Gemini returned an answer in the wrong shape");
-  return parsed.data;
+  try {
+    return answerSchema.parse(JSON.parse(interaction.output_text ?? ""));
+  } catch {
+    // The parse error quotes the reply, which can hold document text; it must not reach the logs
+    throw new Error("Gemini returned an answer in the wrong shape");
+  }
 }
