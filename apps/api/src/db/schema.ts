@@ -1,3 +1,4 @@
+import type { Citation } from "@doc-chat/shared";
 import { sql } from "drizzle-orm";
 import {
   boolean,
@@ -166,7 +167,7 @@ export const messages = pgTable(
     userId: ownerId(),
     role: text("role", { enum: ["user", "assistant"] }).notNull(),
     content: text("content").notNull(),
-    citations: jsonb("citations").$type<unknown[]>().notNull().default([]),
+    citations: jsonb("citations").$type<Citation[]>().notNull().default([]),
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
   (t) => [index("messages_chat_idx").on(t.chatId)],

@@ -27,6 +27,9 @@ export function SessionBar() {
       <Link className="underline" href="/documents">
         Documents
       </Link>{" "}
+      <Link className="underline" href="/chat">
+        Chat
+      </Link>{" "}
       <button className="underline" onClick={() => authClient.signOut()}>
         Sign out
       </button>

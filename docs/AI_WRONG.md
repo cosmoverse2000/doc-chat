@@ -11,3 +11,9 @@ Format: date · what it did · how I caught it · fix
 - 2026-12-11 (S3) · The plan (and PLAN.md verified notes) picked `llama-cloud-services`, which is deprecated with maintenance ended 2026-05-01 · deprecation warning in the api container logs on the compose run · swapped to `@llamaindex/llama-cloud` with your approval (API read from its installed types).
 
 - 2026-12-11 (S3) · upload test expected the title to keep the client path `../../etc/passwd notes.txt`; busboy already reduces it to the basename · test failure · corrected the test, not the code.
+
+- 2026-12-11 (S4) · The plan and the PLAN.md verified notes said Gemini via `generateContent` + `responseJsonSchema`; the current SDK path is the Interactions API (`response_format`), which stores requests on Google's side by default, so user document text would have been kept there · read the Gemini skill and docs before writing llm.ts, then the installed SDK types · `ai.interactions.create` with `store: false`.
+
+- 2026-12-11 (S4) · The plan's `RERANK_THRESHOLD` used `z.coerce.number()`, which turns the empty value in `.env` into 0, so nothing would ever be refused · caught while writing the plan · empty string now falls back to the 0.4 default.
+
+- 2026-12-11 (S4) · The first retrieval test used `vec(-0)` for "opposite of axis 0", but `Math.sign(-0) || 1` is 1, so the keyword-only chunk had the nearest vector · re-read the test before the first run · the query moved to axis 1 and the far chunk uses `vec(-1)`.

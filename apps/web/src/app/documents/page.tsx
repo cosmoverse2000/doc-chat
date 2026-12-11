@@ -39,9 +39,14 @@ export default function DocumentsPage() {
 
   return (
     <main className="mx-auto max-w-xl p-8">
-      <Link href="/" className="text-sm underline">
-        Home
-      </Link>
+      <p className="flex gap-3 text-sm">
+        <Link href="/" className="underline">
+          Home
+        </Link>
+        <Link href="/chat" className="underline">
+          Chat
+        </Link>
+      </p>
       <h1 className="mt-2 text-2xl font-semibold">Documents</h1>
       <UploadForm onUploaded={() => void refresh()} />
       {error && <p className="mt-4 text-sm text-red-600">{error}</p>}

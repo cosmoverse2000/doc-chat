@@ -2,6 +2,7 @@ import { VoyageAIClient } from "voyageai";
 
 import { EMBEDDING_DIMENSIONS } from "../db/schema.js";
 import { env } from "../env.js";
+import { rethrowIfRateLimited } from "../middleware/errors.js";
 
 const BATCH_SIZE = 128;
 
@@ -23,4 +24,21 @@ export async function embedDocuments(texts: string[]): Promise<number[][]> {
   }
   if (vectors.length !== texts.length) throw new Error("Embedding count mismatch");
   return vectors;
+}
+
+export async function embedQuery(text: string): Promise<number[]> {
+  const res = await client
+    .embed({
+      input: [text],
+      model: env.VOYAGE_EMBED_MODEL,
+      inputType: "query",
+      outputDimension: EMBEDDING_DIMENSIONS,
+    })
+    .catch((err: unknown) => {
+      rethrowIfRateLimited(err);
+      throw err;
+    });
+  const embedding = res.data?.[0]?.embedding;
+  if (!embedding) throw new Error("Voyage returned no embedding");
+  return embedding;
 }

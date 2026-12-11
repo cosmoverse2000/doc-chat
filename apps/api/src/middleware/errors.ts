@@ -13,6 +13,15 @@ export class AppError extends Error {
   }
 }
 
+// An AI provider rate-limited us: the client should retry, not treat it as a refusal or a bug.
+// Gemini errors carry `status`, Voyage errors `statusCode`.
+export function rethrowIfRateLimited(err: unknown) {
+  const { status, statusCode } = (err ?? {}) as { status?: unknown; statusCode?: unknown };
+  if (status === 429 || statusCode === 429) {
+    throw new AppError(503, "The answer service is busy, try again shortly");
+  }
+}
+
 export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
   if (err instanceof AppError) {
     res.status(err.status).json({ error: err.message });

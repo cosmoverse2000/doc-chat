@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@doc-chat/shared": "^0.0.0",
+    "@google/genai": "^3.9.0",
     "@llamaindex/llama-cloud": "^2.21.0",
     "better-auth": "^1.7.30",
     "drizzle-orm": "^0.45.4",

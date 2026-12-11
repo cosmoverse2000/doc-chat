@@ -2,6 +2,7 @@ import request from "supertest";
 import { describe, expect, it } from "vitest";
 
 import { createApp } from "../src/app.js";
+import { rethrowIfRateLimited } from "../src/middleware/errors.js";
 
 describe("error middleware", () => {
   it("returns 400, not 500, for malformed JSON", async () => {
@@ -12,5 +13,15 @@ describe("error middleware", () => {
 
     expect(res.status).toBe(400);
     expect(res.body).toEqual({ error: "Bad Request" });
+  });
+
+  it("turns a Gemini or Voyage 429 into a 503 the client can retry", () => {
+    for (const err of [{ status: 429 }, { statusCode: 429 }]) {
+      expect(() => rethrowIfRateLimited(err)).toThrow(
+        expect.objectContaining({ status: 503 }),
+      );
+    }
+    expect(() => rethrowIfRateLimited({ statusCode: 500 })).not.toThrow();
+    expect(() => rethrowIfRateLimited(new Error("boom"))).not.toThrow();
   });
 });

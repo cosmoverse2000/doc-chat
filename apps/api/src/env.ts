@@ -8,6 +8,14 @@ const envSchema = z.object({
   LLAMA_CLOUD_API_KEY: z.string().min(1),
   VOYAGE_API_KEY: z.string().min(1),
   VOYAGE_EMBED_MODEL: z.string().min(1),
+  VOYAGE_RERANK_MODEL: z.string().min(1),
+  GEMINI_API_KEY: z.string().min(1),
+  GEMINI_MODEL: z.string().min(1),
+  // z.coerce turns "" into 0, which would never refuse
+  RERANK_THRESHOLD: z.preprocess(
+    (v) => (v === "" ? undefined : v),
+    z.coerce.number().min(0).max(1).default(0.4),
+  ),
   UPLOAD_DIR: z.string().min(1).default("uploads"),
   MAX_UPLOAD_MB: z.coerce.number().positive().default(20),
 });

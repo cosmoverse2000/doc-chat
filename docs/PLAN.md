@@ -15,7 +15,7 @@ users/sessions (Better Auth) · documents(id, user_id, title) · document_versio
 - Better Auth + Express 5: `app.all("/api/auth/*splat", toNodeHandler(auth))` goes BEFORE `express.json()`. Session lookup: `auth.api.getSession({ headers: fromNodeHeaders(req.headers) })`.
 - Drizzle: native `vector('embedding', { dimensions })` with `index().using('hnsw', col.op('vector_cosine_ops'))`. tsvector is a `customType` with `.generatedAlwaysAs(sql\`to_tsvector('english', ...)\`)` and a GIN index. RRF uses raw `sql`.
 - Better Auth (S2): `drizzleAdapter(db, { provider: "pg" })` from `better-auth/adapters/drizzle`; schema via `npx auth@latest generate`; client `createAuthClient` from `better-auth/react` (`signUp.email`, `signIn.email`, `signOut`, `useSession`). Next middleware cookie checks are optimistic only, so the API is the trust boundary.
-- Gemini: package `@google/genai` (the old `@google/generative-ai` is deprecated). Use `ai.models.generateContent` with `systemInstruction` and `responseJsonSchema` for `{answer, citations:[n]}`. Model id only from env (`GEMINI_MODEL`). Check the current flash id with `ai.models.list()`.
+- Gemini: package `@google/genai` (the old `@google/generative-ai` is deprecated). Superseded: see the S4 Gemini note below (Interactions API). Model id only from env (`GEMINI_MODEL`).
 - LlamaParse: superseded; see the S3 LlamaParse note below (`@llamaindex/llama-cloud`).
 - Voyage: voyage-4 embeddings. For rerank, check whether rerank-3 or rerank-2.5 is available on the free key.
 - pg-boss (S3): `new PgBoss(url)`, `on('error')`, `await start()`, `await createQueue(name)` before send/work; `send(name, data, { retryLimit })`; `work(name, async ([job]) => …)` gets an array; `stop()` is graceful.
@@ -24,6 +24,10 @@ users/sessions (Better Auth) · documents(id, user_id, title) · document_versio
 - LlamaParse TS (S3, from installed types of `@llamaindex/llama-cloud` 2.21; not in Context7): `new LlamaCloud({ apiKey })`, `client.parsing.parse({ tier, version: "latest", upload_file: createReadStream(path), output_options: { markdown: { tables: { output_tables_as_markdown: true } } }, expand: ["markdown"] })` → `markdown.pages[]` of `{ success: true, page_number, markdown }` or `{ success: false, error }`. Tiers: fast, cost_effective, agentic, agentic_plus. The old `llama-cloud-services` is deprecated; don't use it.
 - multer/busboy (S3): `originalname` is already reduced to the basename. `MulterError` has no `status`, so the error middleware maps `LIMIT_FILE_SIZE` → 413.
 - Drizzle (S3): columns in `sql` templates render unqualified in single-table selects; correlated subqueries must qualify the outer column explicitly.
+- Voyage rerank TS (S4, Context7 + installed types): `client.rerank({ query, documents: string[], model, topK })` → `data[]` of `{ index, relevanceScore }`, sorted best first.
+- Gemini (S4, gemini-api-dev skill + docs + `@google/genai` 3.9 types): use the Interactions API, not `generateContent`: `ai.interactions.create({ model, system_instruction, input, response_format: { type: "text", mime_type: "application/json", schema }, store: false })` → `interaction.output_text`. Requests are stored server-side unless `store: false`. Gemini 4 ignores `temperature`. Errors carry `status`; Voyage errors carry `statusCode`. `gemini-4-hydrogen` answered on the free key.
+- Voyage free key without a payment method: 3 requests/min, 10K tokens/min. Each question is 2 calls (embed + rerank).
+- pgvector (S4): a WHERE filter on an HNSW query can return fewer than LIMIT rows; iterative scans (`SET LOCAL hnsw.iterative_scan = relaxed_order`, ≥ 0.8; default `strict_order` from 1.0) keep scanning until enough rows match.
 
 ## Slices (commit after each)
 - S0 Docs skeleton, rules, CLAUDE.md ✅ (this commit)

@@ -1,6 +1,12 @@
 import {
+  chatDetailSchema,
+  chatSchema,
   documentSchema,
   healthResponseSchema,
+  messageSchema,
+  type ChatDetail,
+  type ChatMessage,
+  type ChatSummary,
   type DocumentSummary,
   type HealthResponse,
 } from "@doc-chat/shared";
@@ -47,5 +53,25 @@ export function uploadDocument(file: File): Promise<DocumentSummary> {
   return getJson("/api/documents", (d) => documentSchema.parse(d), {
     method: "POST",
     body,
+  });
+}
+
+export function listChats(): Promise<ChatSummary[]> {
+  return getJson("/api/chats", (d) => chatSchema.array().parse(d));
+}
+
+export function createChat(): Promise<ChatSummary> {
+  return getJson("/api/chats", (d) => chatSchema.parse(d), { method: "POST" });
+}
+
+export function getChat(id: string): Promise<ChatDetail> {
+  return getJson(`/api/chats/${id}`, (d) => chatDetailSchema.parse(d));
+}
+
+export function sendMessage(chatId: string, content: string): Promise<ChatMessage> {
+  return getJson(`/api/chats/${chatId}/messages`, (d) => messageSchema.parse(d), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ content }),
   });
 }
