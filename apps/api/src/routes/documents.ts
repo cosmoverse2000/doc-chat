@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { open, rm } from "node:fs/promises";
+import { extname } from "node:path";
 
 import { UPLOAD_TYPES } from "@doc-chat/shared";
 import { Router } from "express";
@@ -7,44 +7,37 @@ import multer from "multer";
 import { z } from "zod";
 
 import { env } from "../env.js";
-import { enqueueIngest } from "../jobs/queue.js";
 import { requireUser } from "../middleware/auth.js";
 import { AppError } from "../middleware/errors.js";
-import {
-  createDocumentWithVersion,
-  getDocument,
-  listDocuments,
-} from "../repos/documents.js";
+import { getDocument, listDocuments } from "../repos/documents.js";
+import { acceptUpload } from "../services/uploads.js";
 
-type UploadType = keyof typeof UPLOAD_TYPES;
+const GENERIC_TYPES = new Set(["", "application/octet-stream"]);
+const UNSUPPORTED = "Only PDF, TXT and MD files are supported";
 
-function isUploadType(mime: string): mime is UploadType {
-  return Object.hasOwn(UPLOAD_TYPES, mime);
+// Browsers often send a generic type for .md, so fall back to the extension then
+function extensionFor(file: { mimetype: string; originalname: string }) {
+  if (Object.hasOwn(UPLOAD_TYPES, file.mimetype)) {
+    return UPLOAD_TYPES[file.mimetype as keyof typeof UPLOAD_TYPES];
+  }
+  const ext = extname(file.originalname).toLowerCase();
+  const known: string[] = Object.values(UPLOAD_TYPES);
+  return GENERIC_TYPES.has(file.mimetype) && known.includes(ext) ? ext : undefined;
 }
 
 // The stored name is random; the client filename is only used as the title
 const upload = multer({
   storage: multer.diskStorage({
     destination: env.UPLOAD_DIR,
-    filename: (_req, file, cb) =>
-      cb(null, `${randomUUID()}${UPLOAD_TYPES[file.mimetype as UploadType]}`),
+    filename: (_req, file, cb) => cb(null, `${randomUUID()}${extensionFor(file)}`),
   }),
   limits: { fileSize: env.MAX_UPLOAD_MB * 1024 * 1024, files: 1 },
+  defParamCharset: "utf8",
   fileFilter: (_req, file, cb) => {
-    if (isUploadType(file.mimetype)) cb(null, true);
-    else cb(new AppError(415, "Only PDF, TXT and MD files are supported"));
+    if (extensionFor(file)) cb(null, true);
+    else cb(new AppError(415, UNSUPPORTED));
   },
 });
-
-async function hasPdfSignature(path: string) {
-  const handle = await open(path);
-  try {
-    const { buffer } = await handle.read(Buffer.alloc(5), 0, 5, 0);
-    return buffer.toString("latin1") === "%PDF-";
-  } finally {
-    await handle.close();
-  }
-}
 
 export const documentsRouter = Router();
 
@@ -55,24 +48,8 @@ documentsRouter.get("/", async (req, res) => {
 });
 
 documentsRouter.post("/", upload.single("file"), async (req, res) => {
-  const file = req.file;
-  if (!file) throw new AppError(400, "No file uploaded");
-  if (file.mimetype === "application/pdf" && !(await hasPdfSignature(file.path))) {
-    await rm(file.path, { force: true });
-    throw new AppError(415, "File is not a valid PDF");
-  }
-  const { document, version } = await createDocumentWithVersion(
-    req.userId,
-    file.originalname.slice(0, 200),
-    file.filename,
-  );
-  await enqueueIngest(version.id);
-  res.status(202).json({
-    id: document.id,
-    title: document.title,
-    status: version.status,
-    createdAt: document.createdAt,
-  });
+  if (!req.file) throw new AppError(400, "No file uploaded");
+  res.status(202).json(await acceptUpload(req.userId, req.file));
 });
 
 documentsRouter.get("/:id", async (req, res) => {

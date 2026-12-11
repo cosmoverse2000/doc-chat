@@ -43,6 +43,33 @@ function toBlocks(markdown: string): Block[] {
   return blocks;
 }
 
+// Greedily joins parts with sep while the result stays within maxChars
+function pack(parts: string[], sep: string, maxChars: number): string[] {
+  const out: string[] = [];
+  let current = "";
+  for (const part of parts) {
+    if (current && (current + sep + part).length > maxChars) {
+      out.push(current);
+      current = part;
+    } else {
+      current = current ? current + sep + part : part;
+    }
+  }
+  if (current) out.push(current);
+  return out;
+}
+
+// Oversized text splits at line breaks, then at words, then mid-word as a last resort
+function splitText(text: string, maxChars: number): string[] {
+  if (text.length <= maxChars) return [text];
+  const lines = text.split("\n").flatMap((line) => {
+    if (line.length <= maxChars) return [line];
+    const words = line.split(" ").flatMap((w) => w.match(new RegExp(`.{1,${maxChars}}`, "g")) ?? []);
+    return pack(words, " ", maxChars);
+  });
+  return pack(lines, "\n", maxChars);
+}
+
 // Each piece holds whole rows, starting with the header and separator rows
 function splitTable(table: string, maxChars: number): string[] {
   const lines = table.split("\n");
@@ -84,8 +111,10 @@ export function chunkPages(pages: ParsedPage[], maxChars = MAX_CHARS): Chunk[] {
           chunks.push({ page, heading, content: piece });
         }
       } else {
-        if (buffer.length && [...buffer, block.text].join("\n\n").length > maxChars) flush();
-        buffer.push(block.text);
+        for (const piece of splitText(block.text, maxChars)) {
+          if (buffer.length && [...buffer, piece].join("\n\n").length > maxChars) flush();
+          buffer.push(piece);
+        }
       }
     }
     flush();

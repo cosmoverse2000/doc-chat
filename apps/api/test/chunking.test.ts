@@ -46,6 +46,23 @@ describe("chunkPages", () => {
     expect(chunks.map((c) => c.content).join("\n\n")).toBe(paragraphs.join("\n\n"));
   });
 
+  it("splits a long block without blank lines at line breaks so every chunk fits the cap", () => {
+    const text = Array.from({ length: 30 }, (_, i) => `Line ${i} of the policy text.`).join("\n");
+    const chunks = chunkPages([{ page: 1, markdown: text }], 200);
+
+    expect(chunks.length).toBeGreaterThan(1);
+    for (const c of chunks) expect(c.content.length).toBeLessThanOrEqual(200);
+    expect(chunks.map((c) => c.content).join("\n")).toBe(text);
+  });
+
+  it("splits a single over-long line at word boundaries", () => {
+    const text = "word ".repeat(200).trim();
+    const chunks = chunkPages([{ page: 1, markdown: text }], 100);
+
+    for (const c of chunks) expect(c.content.length).toBeLessThanOrEqual(100);
+    expect(chunks.map((c) => c.content).join(" ")).toBe(text);
+  });
+
   it("never splits a table row and repeats the header in every table chunk", () => {
     const chunks = chunkPages([{ page: 3, markdown: `## Prices\n\n${table(40)}` }], 300);
 

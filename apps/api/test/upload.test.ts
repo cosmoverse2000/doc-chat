@@ -112,6 +112,58 @@ describe("POST /api/documents", () => {
     expect((await a.agent.get("/api/documents")).body).toEqual([]);
   });
 
+  it("accepts a .md sent as application/octet-stream by its extension", async () => {
+    const a = await signUpUser();
+    const res = await a.agent
+      .post("/api/documents")
+      .attach("file", Buffer.from("# Notes"), {
+        filename: "notes.md",
+        contentType: "application/octet-stream",
+      });
+
+    expect(res.status).toBe(202);
+    const version = await versionOf(res.body.id);
+    if (version) storedKeys.push(version.fileKey);
+    expect(version?.fileKey).toMatch(/\.md$/);
+  });
+
+  it("still rejects a generic type with an unsupported extension", async () => {
+    const a = await signUpUser();
+    const res = await a.agent
+      .post("/api/documents")
+      .attach("file", Buffer.from("MZ"), {
+        filename: "setup.exe",
+        contentType: "application/octet-stream",
+      });
+
+    expect(res.status).toBe(415);
+  });
+
+  it("keeps a UTF-8 filename as the title", async () => {
+    const a = await signUpUser();
+    const res = await a.agent
+      .post("/api/documents")
+      .attach("file", Buffer.from("text"), { filename: "契約書.txt", contentType: "text/plain" });
+
+    expect(res.body.title).toBe("契約書.txt");
+    const version = await versionOf(res.body.id);
+    if (version) storedKeys.push(version.fileKey);
+  });
+
+  it("marks the document failed (not stuck processing) when queueing fails", async () => {
+    const a = await signUpUser();
+    vi.mocked(enqueueIngest).mockRejectedValueOnce(new Error("queue down"));
+    const res = await a.agent
+      .post("/api/documents")
+      .attach("file", Buffer.from("text"), { filename: "q.txt", contentType: "text/plain" });
+
+    expect(res.status).toBe(500);
+    const list = await a.agent.get("/api/documents");
+    expect(list.body).toMatchObject([{ status: "failed" }]);
+    const version = await versionOf(list.body[0].id);
+    if (version) storedKeys.push(version.fileKey);
+  });
+
   it("returns 400 when no file is sent", async () => {
     const a = await signUpUser();
     const res = await a.agent.post("/api/documents");

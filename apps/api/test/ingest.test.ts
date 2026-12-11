@@ -96,6 +96,15 @@ describe("ingestVersion", () => {
     expect(rows).toEqual([]);
   });
 
+  it("keeps the version processing when a failed attempt will be retried", async () => {
+    const { versionId } = await uploaded(".pdf", "%PDF-1.7 stub");
+    vi.mocked(parsePdf).mockRejectedValue(new Error("LlamaParse timeout"));
+
+    await expect(ingestVersion(versionId, false)).rejects.toThrow("LlamaParse timeout");
+
+    expect((await stateOf(versionId)).version).toMatchObject({ status: "processing" });
+  });
+
   it("does not duplicate chunks when a job runs twice", async () => {
     const { versionId } = await uploaded(".txt", "Only one chunk.");
 

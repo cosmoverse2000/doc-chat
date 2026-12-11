@@ -16,7 +16,11 @@ async function readPages(path: string): Promise<ParsedPage[]> {
   return [{ page: 1, markdown: await readFile(path, "utf8") }];
 }
 
-export async function ingestVersion(versionId: string): Promise<void> {
+// Only the final attempt marks the version failed; earlier ones stay processing for the retry
+export async function ingestVersion(
+  versionId: string,
+  finalAttempt = true,
+): Promise<void> {
   const version = await getVersionForIngest(versionId);
   if (!version) return; // deleted before the job ran
   try {
@@ -29,7 +33,7 @@ export async function ingestVersion(versionId: string): Promise<void> {
       chunks.map((chunk, i) => ({ chunk, embedding: embeddings[i] ?? [] })),
     );
   } catch (err) {
-    await markVersionFailed(versionId);
+    if (finalAttempt) await markVersionFailed(versionId);
     throw err;
   }
 }
