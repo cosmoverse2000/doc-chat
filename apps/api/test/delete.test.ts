@@ -9,7 +9,7 @@ import { embedDocuments } from "../src/ai/embed.js";
 import { db } from "../src/db/client.js";
 import { chunks, documents, documentVersions, messages } from "../src/db/schema.js";
 import { env } from "../src/env.js";
-import { addExchange, createChat } from "../src/repos/chats.js";
+import { addExchange, createChat, getChat } from "../src/repos/chats.js";
 import { ingestVersion } from "../src/services/ingest.js";
 import { newAgent, signUpUser, vec } from "./helpers.js";
 
@@ -122,6 +122,22 @@ describe("DELETE /api/documents/:id", () => {
       ["Answer to refused question", "Answer to shipping question", "refused question", "shipping question"].sort(),
     );
     expect((await a.agent.get(`/api/documents/${doomed.documentId}`)).status).toBe(404);
+    // The chat was named after the deleted first question; it is renamed from what remains
+    expect((await getChat(a.userId, chat.id))?.title).toBe("shipping question");
+  });
+
+  it("deletes a chat that was left with no messages, so no deleted question survives as its title", async () => {
+    const a = await signUpUser();
+    const doomed = await documentWithTwoVersions(a, "Refunds take 5 days.");
+    const onlyDoomed = await createChat(a.userId);
+    const untouched = await createChat(a.userId);
+    await exchange(a.userId, onlyDoomed.id, "refund question", [doomed.documentId]);
+
+    await a.agent.delete(`/api/documents/${doomed.documentId}`);
+
+    const titles = (await a.agent.get("/api/chats")).body.map((c: { id: string }) => c.id);
+    expect(titles).not.toContain(onlyDoomed.id);
+    expect(titles).toContain(untouched.id);
   });
 
   it("leaves other documents and other users' data untouched", async () => {

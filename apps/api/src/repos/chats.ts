@@ -4,7 +4,7 @@ import { and, asc, desc, eq, isNull } from "drizzle-orm";
 import { db } from "../db/client.js";
 import { chats, messages } from "../db/schema.js";
 
-const TITLE_LENGTH = 80;
+export const TITLE_LENGTH = 80;
 
 const chatColumns = { id: chats.id, title: chats.title, createdAt: chats.createdAt };
 const messageColumns = {

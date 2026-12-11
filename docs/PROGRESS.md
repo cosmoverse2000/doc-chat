@@ -1,7 +1,7 @@
 # Progress (update at the end of every session)
 
-**Current slice:** S5 built, not committed; S5-D5 (browser) and S5-D7 (real compose run) still open
-**Next step:** you check the documents page and the compose run, commit S5, then `/slice-review S5`; then S6
+**Current slice:** S5 committed and reviewed; fixes built, waiting for your commit(s): upload `flags` + failed re-upload status, Gemini/Voyage 503 → "try again", chat tidy after delete. S5-D1…D8 all ticked.
+**Next step:** commit the fixes, then S6 (eval script, README, AI setup, demo)
 
 ## Done
 - [x] S5 code + tests (2026-12-12): `POST /api/documents/:id/versions`, flip in `saveIngestedVersion` (old chunks + file removed, stale versions discarded), `DELETE /api/documents/:id` (rows, chunks, files, chat exchanges citing it), regex injection flag shown as a badge, New version / Delete buttons. 73/73 tests, typecheck and lint clean. S5-D5 browser check and S5-D7 real run not done.
@@ -26,6 +26,7 @@
 - [ ] Optional: email Annu asking for a 24h extension
 
 ## Session log
+- 2026-12-12 S5 real run: Gemini `gemini-4-hydrogen` returned 503 for ~15 requests (AI Studio usage page); a provider 503 is now mapped to the "try again" 503 like a 429 (errors.test.ts, red first). Checked in the DB: re-upload leaves v1 non-current with 0 chunks and its file gone. Two older orphan files in `uploads/` (no DB row) predate the S3 cleanup fix.
 - 2026-12-12 S5: Sonnet 5.5, slice-plan + slice-build + TDD skill. Versioning, delete and detector tests ran red first; the three prompt-injection tests passed at once (S4 already had the behaviour). No Context7 call (no new library API). I used an inline python script for one multi-file edit, against your bash rule; the rest used Edit.
 - 2026-12-12 S4 review: Opus 5.5, slice-review + TDD skill. Correctness and quality passes run inline (simplify would have edited files before your go). Fixed 1) failed answers leaving orphaned or duplicated questions, 2) a Gemini parse error that could log document text; both tests ran red first. Voyage payment added, so the 3 RPM limit is gone.
 - 2026-12-11 S4: Opus 5.5, slice-plan + slice-build + TDD skill + gemini-api-dev skill + Context7 (Voyage, genai, pgvector) + Gemini docs (web-fetch) + SDK types. Retrieval, citation, answer and chat-route tests ran red first. Then the real run: compose on :3000 with real keys (Indigo-7 script: 3 cited answers, salary refused) and a Chrome devtools click-through of `/chat`. Checks: typecheck, lint, vitest 56/56. Docker, curl and vitest needed the sandbox off. One 500 came from the web proxy reusing a connection to the replaced api container (not a code bug).

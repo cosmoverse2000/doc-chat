@@ -1,23 +1,24 @@
-import { and, desc, eq, max, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, max, notExists, type SQL, sql } from "drizzle-orm";
 
 import { db } from "../db/client.js";
-import { chunks, documents, documentVersions } from "../db/schema.js";
+import { chats, chunks, documents, documentVersions, messages } from "../db/schema.js";
 import type { Chunk } from "../services/chunking.js";
+import { TITLE_LENGTH } from "./chats.js";
 
-// Status of the newest version; null only if a document has no version row.
-// Drizzle leaves columns unqualified in single-table selects, so the outer
-// documents.id is named explicitly or it would bind to document_versions.id.
-const latestStatus = sql<"processing" | "ready" | "failed" | null>`(
-  select ${documentVersions.status} from ${documentVersions}
+// Status and flags of the newest version that hasn't failed (a failed re-upload leaves the
+// older version serving, so the document isn't shown as failed); the newest one if all failed.
+// Null only if a document has no version row. Drizzle leaves columns unqualified in
+// single-table selects, so the outer documents.id is named explicitly or it would bind to
+// document_versions.id.
+const shownVersion = (column: typeof documentVersions.status | typeof documentVersions.flags) => sql`(
+  select ${column} from ${documentVersions}
   where ${documentVersions.documentId} = ${documents}.${sql.identifier(documents.id.name)}
-  order by ${documentVersions.version} desc limit 1
+  order by (${documentVersions.status} = 'failed'), ${documentVersions.version} desc limit 1
 )`;
-
-const latestFlags = sql<string[]>`coalesce((
-  select ${documentVersions.flags} from ${documentVersions}
-  where ${documentVersions.documentId} = ${documents}.${sql.identifier(documents.id.name)}
-  order by ${documentVersions.version} desc limit 1
-), '[]'::jsonb)`;
+const latestStatus = shownVersion(documentVersions.status) as SQL<
+  "processing" | "ready" | "failed" | null
+>;
+const latestFlags = sql<string[]>`coalesce(${shownVersion(documentVersions.flags)}, '[]'::jsonb)`;
 
 export async function listDocuments(userId: string) {
   return db
@@ -99,7 +100,7 @@ export async function deleteDocument(userId: string, id: string) {
       .select({ fileKey: documentVersions.fileKey })
       .from(documentVersions)
       .where(eq(documentVersions.documentId, id));
-    await tx.execute(sql`
+    const removed = await tx.execute<{ chat_id: string }>(sql`
       with cited as (
         select id, chat_id, created_at from messages
         where user_id = ${userId} and role = 'assistant'
@@ -114,7 +115,30 @@ export async function deleteDocument(userId: string, id: string) {
              order by q.created_at desc limit 1
            ) from cited c
          )
+      returning chat_id
     `);
+    // A chat is named after its first question, which may just have been deleted: drop chats left
+    // empty and rename the rest from their first remaining question
+    const chatIds = [...new Set(removed.rows.map((r) => r.chat_id))];
+    if (chatIds.length > 0) {
+      const affected = and(eq(chats.userId, userId), inArray(chats.id, chatIds));
+      await tx
+        .delete(chats)
+        .where(
+          and(affected, notExists(tx.select().from(messages).where(eq(messages.chatId, chats.id)))),
+        );
+      await tx
+        .update(chats)
+        .set({
+          title: sql`(
+            select left(${messages.content}, ${TITLE_LENGTH}) from ${messages}
+            where ${messages.chatId} = ${chats}.${sql.identifier(chats.id.name)}
+              and ${messages.role} = 'user'
+            order by ${messages.createdAt} limit 1
+          )`,
+        })
+        .where(affected);
+    }
     await tx.delete(documents).where(eq(documents.id, id));
     return versions.map((v) => v.fileKey);
   });

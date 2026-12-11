@@ -21,3 +21,9 @@ Format: date · what it did · how I caught it · fix
 - 2026-12-12 (S4) · `askInChat` stored the question before the AI calls, so a 503/500 left an unanswered question and a retry duplicated it · /slice-review S4 · owner check first, then question + answer stored together in one transaction (test: "stores nothing when answering fails").
 
 - 2026-12-12 (S4) · `JSON.parse` ran outside the safe parse in llm.ts; on a non-JSON Gemini reply its SyntaxError quotes the reply, and the error handler logs the message, so document text could reach the logs · /slice-review S4 · parse failures now throw a fixed message (test: "rejects a non-JSON reply without quoting the reply in the error").
+
+- 2026-12-12 (S5) · I made `flags` required in the shared `documentSchema`, but the upload routes (`acceptUpload`) return a body without `flags`, and the web client parses both uploads and re-uploads with that schema, so every upload would show an error and skip the refresh. The API tests only check the body with `toMatchObject`, so they passed · /slice-review S5, by reading every producer and consumer of the schema · `acceptUpload` now returns `flags` (test: "returns a body the web client's shared schema accepts", red first).
+
+- 2026-12-12 (S5) · The documents list showed the newest version's status, so a failed re-upload marked a document `failed` while the old version still answered · /slice-review S5 · the list now shows the newest version that hasn't failed (test: "lists the document as ready, not failed, while a failed new version leaves the old one serving", red first).
+
+- 2026-12-12 (S5) · Delete removed the exchange but left its chat in the list titled with the deleted question (the title is copied from the first question) · browser check of S5-D7 · empty chats are now deleted and the rest renamed from their first remaining question (tests: "deletes a chat that was left with no messages…", title assertion in the delete test, red first).
