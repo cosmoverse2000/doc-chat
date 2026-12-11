@@ -28,3 +28,4 @@ These build on community "superpowers" skills: test-driven-development, systemat
 
 ## Review catches
 <!-- filled by /slice-review -->
+- S1: my "healthy" check only curled the rewrite. Review found the home page's server-side fetch had no runtime `API_URL` and `.catch(() => null)` hid it, so the UI said "unreachable" while D3 passed. Lesson: verify the UI path, not just the endpoint.

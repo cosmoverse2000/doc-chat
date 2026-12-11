@@ -41,6 +41,8 @@ services:
       dockerfile: apps/web/Dockerfile
       args:
         API_URL: http://api:${API_PORT}
+    environment:
+      API_URL: http://api:${API_PORT}
     ports:
       - "3000:3000"
     depends_on:
