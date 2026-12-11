@@ -1,0 +1,30 @@
+# How I built this with AI (goes into the README's "AI setup" section)
+
+Tool: Claude Code (VS Code extension). Opus 5.5 handled research, planning and the hard RAG slices. Sonnet 5.5 handled scaffolding and routine slices.
+
+## Setup
+- **CLAUDE.md**: the goal, the stack and the session ritual. Each session starts by reading docs/PROGRESS.md, so context survives `/clear`.
+- **.claude/rules/**: security, RAG and testing rules. These are the non-negotiables from the six user quotes, applied to every edit.
+- **docs/**: BRIEF (verbatim spec), PLAN (quotes → design, D-list), DECISIONS (trade-offs), PROGRESS (state), AI_WRONG (mistakes caught).
+- **Context7**: current library docs were checked before writing code (see "Verified API notes" in PLAN.md).
+
+## The loop for every slice: plan → build → review
+| Step | Skill | What it does |
+|---|---|---|
+| Plan | `/slice-plan S<n>` | Traces requirements to the brief quotes, maps existing code, checks APIs, writes docs/slices/S<n>.md with fixed Done-when lines, then waits for my approval |
+| Build | `/slice-build S<n>` | Follows the folder and code patterns, uses TDD on risky logic (isolation, versioning, delete, citations), runs typecheck + lint + tests, and only claims done with evidence |
+| Review | `/slice-review S<n>` | Runs `/code-review` for bugs, checks against the rules, runs `/simplify` for reuse and refactors, and gates every D-line |
+
+These build on community "superpowers" skills: test-driven-development, systematic-debugging and verification-before-completion.
+
+## Cost control
+- One slice per session, with `/clear` between them. State lives in files, not in chat history.
+- Model per slice: Sonnet for S1, S2, S5 and S6; Opus for S3 (ingestion) and S4 (retrieval and citations).
+
+## Where I stayed in charge
+- I approved every plan before code was written (Mode A).
+- I made every commit myself, so the history matches the slices.
+- I picked the trade-offs (see DECISIONS.md) and logged each AI mistake (AI_WRONG.md).
+
+## Review catches
+<!-- filled by /slice-review -->

@@ -7,6 +7,9 @@ Users sign up, upload documents and chat with them using RAG, with cited answers
 - At the end of a session, update PROGRESS.md (done / next / blockers) and add any new choice to DECISIONS.md.
 - When the AI is wrong and that gets caught, add an entry to docs/AI_WRONG.md immediately.
 
+## Workflow for every slice
+`/slice-plan S<n>` → approval → `/slice-build S<n>` → user commits → `/slice-review S<n>`. Details are in docs/AI_WORKFLOW.md.
+
 ## Stack
 - npm workspaces: apps/web (Next.js 16, Tailwind v4), apps/api (Express 5), packages/shared (zod schemas and types).
 - Postgres 17 + pgvector, Drizzle ORM, pg-boss jobs. Everything runs with docker compose.
