@@ -1,27 +1,4 @@
 {
-  "hooks": {
-    "PostToolUse": [
-      {
-        "matcher": "Read",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/docs/check.mjs\" --hook-read"
-          }
-        ]
-      }
-    ],
-    "Stop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/docs/check.mjs\" --hook-stop"
-          }
-        ]
-      }
-    ]
-  },
   "sandbox": {
     "excludedCommands": ["gh *", "git push *", "git fetch *", "git pull *"]
   },

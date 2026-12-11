@@ -29,3 +29,4 @@ These build on community "superpowers" skills: test-driven-development, systemat
 ## Review catches
 <!-- filled by /slice-review -->
 - S1: my "healthy" check only curled the rewrite. Review found the home page's server-side fetch had no runtime `API_URL` and `.catch(() => null)` hid it, so the UI said "unreachable" while D3 passed. Lesson: verify the UI path, not just the endpoint.
+- S2: the isolation test was written first but never seen failing (sandbox hid `.env`), so "TDD" was unproven. Review also found the S2 commit carried unrelated files (`.claude/settings.json` hooks pointing at a missing `docs/check.mjs`, a vendored skill, `.cursorignore`). Lesson: stage by path, and run the red step before the code even if it needs a sandbox exception.
