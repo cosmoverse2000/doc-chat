@@ -1,0 +1,13 @@
+# Decisions (feeds the README trade-offs)
+
+| # | Decision | Why | Trade-off |
+|---|---|---|---|
+| 1 | Postgres + pgvector, not a vector DB | One store means one delete, and user scoping happens in SQL joins | Less scale than a dedicated vector DB |
+| 2 | Hybrid search (vector + tsvector) with RRF | Exact terms in contracts and tables (IDs, numbers) are missed by vectors alone | More SQL |
+| 3 | Rerank + refusal threshold before the LLM | "Wrong answer worse than none": no context means no generation | Some answerable questions get refused; the threshold is tuned with eval |
+| 4 | LlamaParse for PDFs | Free Node libraries lose table structure, and tables are a core requirement | A third party sees documents (README risk). It's isolated behind parse.ts so it can be swapped |
+| 5 | Gemini API (free tier) for answers | No paid key, and the brief leaves the model choice open | Free-tier data terms and rate limits. Production needs a paid tier. Kept behind llm.ts |
+| 6 | Voyage voyage-4 + rerank | Strong retrieval quality, and the free tier covers the demo | Another processor |
+| 7 | Old version chunks are deleted on flip | Old content can never be retrieved | No "ask about v1" |
+| 8 | Same-origin via a Next rewrite | Avoids cross-site cookie and CORS bugs with Better Auth | The API isn't exposed separately |
+| 9 | pg-boss for ingestion jobs | Uploads don't block, retries come built in, and there's no Redis | Polling for status |

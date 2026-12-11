@@ -1,0 +1,44 @@
+# Plan
+
+## User quote → design
+1. **Wrong answer is worse than none, show sources.** A rerank threshold gives a refusal with no LLM call. Sources are numbered [n], and the server drops citation ids that weren't supplied. Every claim shows a doc + page chip, and the snippet can be viewed.
+2. **Private.** user_id is enforced in the repository layer. Foreign ids get 404. A cross-user test proves this.
+3. **Newer version.** A document has many versions. When the new version is ready, one transaction flips is_current and deletes the old version's chunks.
+4. **Long PDFs with tables.** LlamaParse turns each page into markdown. Chunking is page- and heading-aware. Tables are never split mid-row and their header repeats in each chunk.
+5. **Written by others.** Chunks are treated as data, there are no tools, the prompt says to ignore embedded instructions, ingestion flags injection-like text, and the UI shows a warning badge.
+6. **Delete means gone.** Rows, chunks, vectors, the stored file and cited snippets in chat history are all hard-deleted.
+
+## Data model (draft)
+users/sessions (Better Auth) · documents(id, user_id, title) · document_versions(id, document_id, version, is_current, status, file_key, page_count, flags) · chunks(id, version_id, user_id, page, heading, content, tsv generated, embedding vector) · chats · messages(citations jsonb)
+
+## Verified API notes (Context7, 2026-12-11)
+- Better Auth + Express 5: `app.all("/api/auth/*splat", toNodeHandler(auth))` goes BEFORE `express.json()`. Session lookup: `auth.api.getSession({ headers: fromNodeHeaders(req.headers) })`.
+- Drizzle: native `vector('embedding', { dimensions })` with `index().using('hnsw', col.op('vector_cosine_ops'))`. tsvector is a `customType` with `.generatedAlwaysAs(sql\`to_tsvector('english', ...)\`)` and a GIN index. RRF uses raw `sql`.
+- Gemini: package `@google/genai` (the old `@google/generative-ai` is deprecated). Use `ai.models.generateContent` with `systemInstruction` and `responseJsonSchema` for `{answer, citations:[n]}`. Model id only from env (`GEMINI_MODEL`). Check the current flash id with `ai.models.list()`.
+- LlamaParse: package `llama-cloud-services` (TS). Its JSON result returns `pages[]` with per-page markdown. Options include tables as markdown and `merge_tables_across_pages_in_markdown`.
+- Voyage: voyage-4 embeddings. For rerank, check whether rerank-3 or rerank-2.5 is available on the free key.
+
+## Slices (commit after each)
+- S0 Docs skeleton, rules, CLAUDE.md ✅ (this commit)
+- S1 Scaffold: workspaces, docker compose (pg+pgvector), Drizzle schema, Express 5, Next 16 + Tailwind, rewrite, health check
+- S2 Auth (Better Auth) + an ownership helper + cross-user test
+- S3 Upload → pg-boss job → LlamaParse → chunk → Voyage embed → status shown in the UI
+- S4 Hybrid retrieval + rerank + threshold refusal + Gemini answer + citation validation + chat UI with citation chips
+- S5 Versioning (re-upload = new version), hard delete, injection flag + tests
+- S6 Eval script, one-command run check, README, AI setup, demo
+
+## Done when
+- D1 A user can sign up and log in. A second user can't see or query the first user's docs (proved by a test).
+- D2 A table-heavy PDF can be uploaded and shows status (processing / ready / failed).
+- D3 Answers cite the doc and page, and the cited snippet can be viewed.
+- D4 Weak retrieval gives "I couldn't find this in your documents" instead of a guess.
+- D5 After re-uploading a new version, answers only come from it.
+- D6 Delete removes rows, vectors, the file and cited snippets in chat history.
+- D7 An injected instruction inside a doc doesn't change behaviour (test doc).
+- D8 `docker compose up` starts everything from a clean clone with only .env filled in.
+- D9 A small eval script (about 10 Q/A pairs) runs, and its results go in the README.
+- D10 README (run, how it works, decisions, not built, risks), AI setup, AI_WRONG, demo video.
+- D11 Commit history shows vertical slices. No secrets in the repo.
+
+## Not building (README explains why)
+OCR for scanned images, sharing or teams, SSO, password reset email, formats beyond PDF/TXT/MD, a deployed URL (docker compose instead), and streaming polish.
