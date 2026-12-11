@@ -4,6 +4,7 @@ import { extname } from "node:path";
 import { enqueueIngest } from "../jobs/queue.js";
 import { AppError } from "../middleware/errors.js";
 import {
+  addVersion,
   createDocumentWithVersion,
   markVersionFailed,
 } from "../repos/documents.js";
@@ -20,15 +21,19 @@ async function hasPdfSignature(path: string) {
   }
 }
 
-export async function acceptUpload(userId: string, file: StoredFile) {
-  let created: Awaited<ReturnType<typeof createDocumentWithVersion>>;
+// With a documentId the file becomes the next version of that document
+export async function acceptUpload(userId: string, file: StoredFile, documentId?: string) {
+  let created: Awaited<ReturnType<typeof createDocumentWithVersion>> | undefined;
   try {
     if (extname(file.filename) === ".pdf" && !(await hasPdfSignature(file.path))) {
       throw new AppError(415, "File is not a valid PDF");
     }
     // Code points, so a cut never splits a character
     const title = Array.from(file.originalname).slice(0, 200).join("");
-    created = await createDocumentWithVersion(userId, title, file.filename);
+    created = documentId
+      ? await addVersion(userId, documentId, file.filename)
+      : await createDocumentWithVersion(userId, title, file.filename);
+    if (!created) throw new AppError(404, "Not found");
   } catch (err) {
     // No row points at the file, so nothing could ever delete it later
     await rm(file.path, { force: true });

@@ -9,7 +9,8 @@ import { z } from "zod";
 import { env } from "../env.js";
 import { requireUser } from "../middleware/auth.js";
 import { AppError } from "../middleware/errors.js";
-import { getDocument, listDocuments } from "../repos/documents.js";
+import { deleteDocument, getDocument, listDocuments } from "../repos/documents.js";
+import { removeStoredFiles } from "../services/files.js";
 import { acceptUpload } from "../services/uploads.js";
 
 const GENERIC_TYPES = new Set(["", "application/octet-stream"]);
@@ -52,9 +53,29 @@ documentsRouter.post("/", upload.single("file"), async (req, res) => {
   res.status(202).json(await acceptUpload(req.userId, req.file));
 });
 
+// Runs before multer, so a bad id is rejected before any file is written
+documentsRouter.param("id", (_req, _res, next, id: string) => {
+  z.uuid().parse(id);
+  next();
+});
+
+documentsRouter.post("/:id/versions", upload.single("file"), async (req, res) => {
+  const id = z.uuid().parse(req.params.id);
+  if (!req.file) throw new AppError(400, "No file uploaded");
+  res.status(202).json(await acceptUpload(req.userId, req.file, id));
+});
+
 documentsRouter.get("/:id", async (req, res) => {
   const id = z.uuid().parse(req.params.id);
   const doc = await getDocument(req.userId, id);
   if (!doc) throw new AppError(404, "Not found");
   res.json(doc);
+});
+
+documentsRouter.delete("/:id", async (req, res) => {
+  const id = z.uuid().parse(req.params.id);
+  const fileKeys = await deleteDocument(req.userId, id);
+  if (!fileKeys) throw new AppError(404, "Not found");
+  await removeStoredFiles(fileKeys);
+  res.status(204).end();
 });

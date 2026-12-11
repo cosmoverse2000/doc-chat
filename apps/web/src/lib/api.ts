@@ -56,6 +56,19 @@ export function uploadDocument(file: File): Promise<DocumentSummary> {
   });
 }
 
+export function uploadVersion(documentId: string, file: File): Promise<DocumentSummary> {
+  const body = new FormData();
+  body.append("file", file);
+  return getJson(`/api/documents/${documentId}/versions`, (d) => documentSchema.parse(d), {
+    method: "POST",
+    body,
+  });
+}
+
+export function deleteDocument(documentId: string): Promise<void> {
+  return getJson(`/api/documents/${documentId}`, () => undefined, { method: "DELETE" });
+}
+
 export function listChats(): Promise<ChatSummary[]> {
   return getJson("/api/chats", (d) => chatSchema.array().parse(d));
 }

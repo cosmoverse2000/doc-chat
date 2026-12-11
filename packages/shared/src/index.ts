@@ -25,6 +25,7 @@ export const documentSchema = z.object({
   id: z.uuid(),
   title: z.string(),
   status: documentStatusSchema.nullable(),
+  flags: z.array(z.string()),
   createdAt: z.coerce.date(),
 });
 

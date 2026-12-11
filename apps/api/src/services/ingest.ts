@@ -10,6 +10,8 @@ import {
   saveIngestedVersion,
 } from "../repos/documents.js";
 import { chunkPages, type ParsedPage } from "./chunking.js";
+import { removeStoredFiles } from "./files.js";
+import { detectInjection } from "./injection.js";
 
 async function readPages(path: string): Promise<ParsedPage[]> {
   if (extname(path) === ".pdf") return parsePdf(path);
@@ -27,11 +29,13 @@ export async function ingestVersion(
     const pages = await readPages(join(env.UPLOAD_DIR, version.fileKey));
     const chunks = chunkPages(pages);
     const embeddings = await embedDocuments(chunks.map((c) => c.content));
-    await saveIngestedVersion(
+    const unused = await saveIngestedVersion(
       version,
       pages.length,
       chunks.map((chunk, i) => ({ chunk, embedding: embeddings[i] ?? [] })),
+      detectInjection(pages),
     );
+    await removeStoredFiles(unused);
   } catch (err) {
     if (finalAttempt) await markVersionFailed(versionId);
     throw err;

@@ -50,7 +50,7 @@ export default function DocumentsPage() {
       <h1 className="mt-2 text-2xl font-semibold">Documents</h1>
       <UploadForm onUploaded={() => void refresh()} />
       {error && <p className="mt-4 text-sm text-red-600">{error}</p>}
-      {documents && <DocumentList documents={documents} />}
+      {documents && <DocumentList documents={documents} onChanged={() => void refresh()} />}
     </main>
   );
 }
