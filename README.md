@@ -5,12 +5,11 @@ Sign up, upload documents (PDF, TXT, MD) and chat with them. Every answer cites 
 > **Reviewers, start here (3 minutes):**
 > 1. Put the `.env` from the submission email in the repo root and run `docker compose up --build`, then open http://localhost:3000.
 > 2. Sign up, upload the 4 files from [eval/docs/](eval/docs/), and ask the questions in [Try it in 3 minutes](#try-it-in-3-minutes).
-> 3. Expect cited answers, one refusal, and an ignored injection. Demo video: VIDEO_LINK_TODO
+> 3. Expect cited answers, one refusal, and an ignored injection. Demo video: [docs/demo.mp4](docs/demo.mp4) (2 min)
 
 ## For reviewers
 
-- **Demo video:** VIDEO_LINK_TODO
-- **Run:** see [Run it](#run-it) if you don't have the `.env`.
+- **Demo video:** [docs/demo.mp4](docs/demo.mp4), 2 minutes with narration. Open it on GitHub and it plays in the browser.- **Run:** see [Run it](#run-it) if you don't have the `.env`.
 - **AI setup and where the AI was wrong:** [AI setup](#ai-setup).
 
 | Cited answer | Refusal | Documents and injection badge |
