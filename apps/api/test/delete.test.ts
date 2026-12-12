@@ -32,7 +32,8 @@ async function keysOf(documentId: string) {
   const rows = await db
     .select()
     .from(documentVersions)
-    .where(eq(documentVersions.documentId, documentId));
+    .where(eq(documentVersions.documentId, documentId))
+    .orderBy(documentVersions.version);
   storedKeys.push(...rows.map((r) => r.fileKey));
   return rows;
 }
