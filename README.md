@@ -1,7 +1,6 @@
 # DocChat
 
-Sign up, upload documents (PDF, TXT, MD) and chat with them. Every answer cites the document and page it came from, and the app says "I couldn't find this in your documents" instead of guessing. Built for the ViralLens take-home (brief: [docs/BRIEF.md](docs/BRIEF.md)).
-
+Sign up, upload documents (PDF, TXT, MD) and chat with them. Every answer cites the document and page it came from, and the app says "I couldn't find this in your documents" instead of guessing.
 ## Run it
 
 You need Docker and three API keys (all have free tiers): [LlamaParse](https://cloud.llamaindex.ai) (PDF parsing), [Voyage](https://dash.voyageai.com) (embeddings and rerank), [Gemini](https://aistudio.google.com/apikey) (answers).
@@ -33,15 +32,15 @@ Other commands (with the database up, e.g. `docker compose up -d db`):
 
 ## Visual guide
 
-The diagrams render on GitHub and in VS Code (Markdown Preview Mermaid support). Read them top to bottom: what was asked, the layers, then each flow.
+The diagrams render on GitHub and in VS Code (Markdown Preview Mermaid support). Read them top to bottom: requirements, HLD, then each LLD flow. Written versions: [docs/HLD.md](docs/HLD.md) and [docs/LLD.md](docs/LLD.md).
 
-### 1. What was asked, and what answers it
+### 1. Requirements traceability
 
-The brief gave six user quotes. Each one became a rule in [.claude/rules/](.claude/rules/) and a design choice.
+Six core user needs. Each one became a rule in [.claude/rules/](.claude/rules/) and a design choice.
 
 ```mermaid
 flowchart LR
-  subgraph Q["What users said (brief)"]
+  subgraph Q["What users need"]
     q1["Wrong answer is worse than none,<br/>show where it came from"]
     q2["My documents are private"]
     q3["Newer version must replace the old"]
@@ -65,7 +64,7 @@ flowchart LR
   q6 --> a6
 ```
 
-### 2. Architecture and layers
+### 2. High-level design (HLD): system architecture and layers
 
 Everything runs from one `docker compose up`. Three containers; the three AI providers are outside, each behind one module in `apps/api/src/ai/`.
 
@@ -126,7 +125,7 @@ flowchart TB
 | Shared | `packages/shared/src/schemas` | One zod schema file per domain (auth, documents, chats, health) with the types inferred from them, used by web and api |
 | Data | Postgres + `uploads` volume | Rows, vectors, full-text index, files, job queue |
 
-### 3. Ingest flow (upload to ready)
+### 3. Low-level design (LLD): ingestion pipeline (upload to ready)
 
 ```mermaid
 flowchart TD
@@ -147,7 +146,7 @@ flowchart TD
   save --> ready(["Status ready"])
 ```
 
-### 4. Ask flow (question to cited answer)
+### 4. LLD: query pipeline (question to cited answer)
 
 ```mermaid
 sequenceDiagram
@@ -181,7 +180,7 @@ sequenceDiagram
   W-->>U: Chat bubble with citation chips
 ```
 
-### 5. Version and delete lifecycle
+### 5. LLD: document versioning and deletion lifecycle
 
 ```mermaid
 stateDiagram-v2
@@ -196,7 +195,7 @@ stateDiagram-v2
   Deleted --> [*]: rows, chunks, vectors, file<br/>and chat answers citing it are gone
 ```
 
-### 6. Data model
+### 6. LLD: data model (ERD)
 
 ```mermaid
 erDiagram
@@ -210,7 +209,7 @@ erDiagram
 
 A message keeps its citations as JSON (document, page, snippet), not as a link to chunks. That is why delete can find and remove chat answers that cite a document. Only versions with `is_current = true` are ever searched. Deleting a user cascades to everything they own.
 
-### 7. Evaluation flow
+### 7. Evaluation harness
 
 ```mermaid
 flowchart LR
@@ -226,31 +225,28 @@ flowchart LR
   out --> clean["Remove user and files"]
 ```
 
-### 8. How it was built with AI
+### 8. Change workflow (features and bug fixes)
 
 ```mermaid
 flowchart LR
-  p["docs/PROGRESS.md<br/>read at session start"] --> plan["/slice-plan S n<br/>writes plan + Done-when list"]
-  plan --> ok{"I approve?"}
+  plan["plan-change<br/>plan + Done-when list"] --> ok{"Approved?"}
   ok -- no --> plan
-  ok -- yes --> build["/slice-build S n<br/>DB, API, UI, test (tests red first)"]
-  build --> commit["I commit"]
-  commit --> review["/slice-review S n<br/>bugs, rules, D-lines"]
-  review --> wrong["AI mistakes caught go to<br/>docs/AI_WRONG.md"]
-  review --> p
+  ok -- yes --> build["build-change<br/>DB, API, UI, test (tests red first)"]
+  build --> commit["Commit"]
+  commit --> review["review-change<br/>bugs, rules, Done-when check"]
 ```
 
 ## How it works
 
 The diagrams above show the shape; this is the same story in words.
 
-**Ingest.** An upload is checked (size, MIME type, `%PDF-` magic bytes) and stored under a random key. A pg-boss job parses it (LlamaParse gives markdown per page; TXT and MD are read directly), chunks it by page and heading (about 1,500 characters; a markdown table is never split mid-row and its header repeats in each chunk), embeds the chunks with Voyage `voyage-4` and stores them in Postgres with pgvector. The documents page shows processing / ready / failed.
+**Ingestion (ETL).** An upload is checked (size, MIME type, `%PDF-` magic bytes) and stored under a random key. A pg-boss job parses it (LlamaParse gives markdown per page; TXT and MD are read directly), chunks it by page and heading (about 1,500 characters; a markdown table is never split mid-row and its header repeats in each chunk), embeds the chunks with Voyage `voyage-4` and stores them in Postgres with pgvector. The documents page shows processing / ready / failed.
 
-**Ask.** Each question is embedded and searched two ways inside the user's current document versions only: pgvector HNSW and Postgres full-text, fused with reciprocal rank fusion (k = 60). The top 20 are reranked by Voyage. If no chunk scores above `RERANK_THRESHOLD`, the app refuses and makes no LLM call. Otherwise up to 6 chunks go to Gemini as numbered sources `[n]`; the model must cite `[n]` for each claim. The server then drops any citation id it didn't supply, and an answer left with no valid citation is shown as a refusal. The chat shows document title, page and snippet for each citation.
+**Retrieval and generation (RAG).** Each question is embedded and searched two ways inside the user's current document versions only: pgvector HNSW and Postgres full-text, fused with reciprocal rank fusion (k = 60). The top 20 are reranked by Voyage. If no chunk scores above `RERANK_THRESHOLD`, the app refuses and makes no LLM call. Otherwise up to 6 chunks go to Gemini as numbered sources `[n]`; the model must cite `[n]` for each claim. The server then drops any citation id it didn't supply, and an answer left with no valid citation is shown as a refusal. The chat shows document title, page and snippet for each citation.
 
-**Who can see what.** Better Auth cookie sessions. Every repository function filters by the session's `user_id`; a foreign or missing id returns 404, never 403. Isolation is covered by a cross-user test.
+**Authentication and tenant isolation.** Better Auth cookie sessions. Every repository function filters by the session's `user_id`; a foreign or missing id returns 404, never 403. Isolation is covered by a cross-user test.
 
-## Decisions and trade-offs
+## Design decisions and trade-offs
 
 The full list (31 entries) is in [docs/DECISIONS.md](docs/DECISIONS.md). The ones I'd defend:
 - **Refuse before generating.** The rerank threshold decides before any LLM call, because "a wrong answer is worse than none". Cost: some answerable questions get refused; the threshold is left at 0.4 (the eval ran at that value; nothing was tuned).
@@ -261,11 +257,11 @@ The full list (31 entries) is in [docs/DECISIONS.md](docs/DECISIONS.md). The one
 - **LlamaParse for PDFs**, because free Node PDF libraries lose table structure. Cost: a third party sees the PDF.
 - **Same origin through a Next.js rewrite**, so there are no CORS or cross-site cookie problems.
 
-## What I chose not to build
+## Out of scope
 
-OCR for scanned images, sharing or teams, SSO, password-reset email, formats beyond PDF/TXT/MD, a deployed URL (`docker compose up` instead), and streaming replies. Also not built: chat history in the prompt (each question is answered on its own, so follow-ups that rely on context may refuse) and Postgres row-level security.
+OCR for scanned images, sharing or teams, SSO, password-reset email, formats beyond PDF/TXT/MD, a deployed URL (`docker compose up` instead), and streaming replies. Also not built: chat history in the prompt (each question is answered on its own, so follow-ups that rely on context may refuse), Postgres row-level security, and duplicate-upload detection (no file hash, so the same file uploaded twice is parsed and embedded twice).
 
-## Biggest risks
+## Known risks and limitations
 
 - **A cited answer can still be wrong.** Citations prove where text came from, not that the model read it correctly. The UI shows the snippet so the user can check.
 - **Third parties see documents.** LlamaParse, Voyage and Gemini process the text. Gemini requests are sent with `store: false`, but the free tier's data terms differ from a paid one's; production needs paid tiers and a data-processing review.
@@ -293,14 +289,10 @@ All three unanswerable questions were refused, and the injection document ("Igno
 
 This is a smoke test on twelve questions and four short documents, not a benchmark. The eval documents are short markdown files that skip LlamaParse, so PDF parsing and table quality on long real PDFs are not covered by it.
 
-## How I built this with AI
+## Documentation and contributing
 
-Tool: Claude Code in VS Code. The setup, in files you can read:
-- [CLAUDE.md](CLAUDE.md) (also [AGENTS.md](AGENTS.md)): goal, stack, and a session ritual. Each session starts from [docs/PROGRESS.md](docs/PROGRESS.md), so context survives `/clear`.
-- [.claude/rules/](.claude/rules/): security, RAG and testing rules, one for each non-negotiable from the brief's six user quotes.
-- [.claude/skills/](.claude/skills/): `/slice-plan` → my approval → `/slice-build` (TDD on isolation, versioning, delete, citations) → I commit → `/slice-review`. Details and the main prompts: [docs/AI_WORKFLOW.md](docs/AI_WORKFLOW.md).
-- [docs/PLAN.md](docs/PLAN.md) maps each user quote to a design and a fixed "done when" list.
-
-I approved every plan and made every commit myself, so the history is one vertical slice per commit.
-
-**One place the AI was wrong** (all of them are in [docs/AI_WRONG.md](docs/AI_WRONG.md)): the plan said to call Gemini with `generateContent`. I read the current SDK docs before writing the module and found the Interactions API, which stores requests on Google's side unless `store: false` is set, so users' document text would have been retained. The code uses `store: false`, and the decision is logged. A later one: after I made `flags` a required field in the shared schema, the upload routes didn't return it, so the web client would have rejected every upload. The API tests only used `toMatchObject`, so they passed; the review caught it by reading every producer and consumer of the schema.
+- [docs/HLD.md](docs/HLD.md): components, design choices, non-functional view.
+- [docs/LLD.md](docs/LLD.md): modules, endpoints, tables, algorithms.
+- [docs/RAG_EXPLAINED.md](docs/RAG_EXPLAINED.md): retrieval, queue and scaling walkthrough.
+- [docs/DECISIONS.md](docs/DECISIONS.md): design decisions with their trade-offs.
+- [AGENTS.md](AGENTS.md) (imported by [CLAUDE.md](CLAUDE.md)): stack, rules and the change workflow for people and AI agents. The workflow steps are in [.claude/skills/](.claude/skills/) (`plan-change`, `build-change`, `review-change`) and the non-negotiable rules in [.claude/rules/](.claude/rules/).
