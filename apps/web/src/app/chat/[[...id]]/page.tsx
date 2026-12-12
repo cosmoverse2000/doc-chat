@@ -2,7 +2,7 @@
 
 import { FileUp } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { use, useEffect, useRef, useState } from "react";
 
 import { AppShell } from "@/components/app-shell";
 import { Skeleton, State } from "@/components/state";
@@ -12,17 +12,37 @@ import { ChatView } from "@/features/chats/components/chat-view";
 import { listDocuments } from "@/features/documents/api";
 import { useLoad } from "@/lib/use-load";
 
-export default function ChatPage() {
+export default function ChatPage({ params }: { params: Promise<{ id?: string[] }> }) {
+  const { id: segments } = use(params);
   const chats = useLoad(listChats, "Couldn't load chats.");
   const { data: documents } = useLoad(listDocuments, "Couldn't load documents.");
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(segments?.length === 1 ? segments[0]! : null);
   // Changes only when the user picks a chat, so creating one mid-send keeps the view mounted
   const [viewKey, setViewKey] = useState(0);
+  const autoOpened = useRef(false);
+
+  // replaceState keeps the URL in step without history entries or a re-render of the page
+  function select(id: string | null) {
+    setSelected(id);
+    window.history.replaceState(null, "", id ? `/chat/${id}` : "/chat");
+  }
 
   function open(id: string | null) {
-    setSelected(id);
+    select(id);
     setViewKey((k) => k + 1);
   }
+
+  // Once per load, so "New chat" is not sent back to the first chat
+  useEffect(() => {
+    if (autoOpened.current || !chats.data || !documents) return;
+    autoOpened.current = true;
+    // Without documents nothing can be asked, so no chat is opened (or kept from the URL)
+    if (documents.length === 0) {
+      if (selected) select(null);
+      return;
+    }
+    if (!selected && chats.data[0]) open(chats.data[0].id);
+  }, [chats.data, documents]);
 
   const rail = chats.error ? (
     <div className="flex flex-col items-start gap-2 px-2 text-sm text-danger">
@@ -73,7 +93,7 @@ export default function ChatPage() {
           key={viewKey}
           initialChatId={selected}
           onCreated={(id) => {
-            setSelected(id);
+            select(id);
             void chats.refresh();
           }}
           onAnswered={() => void chats.refresh()}
