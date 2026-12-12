@@ -9,7 +9,8 @@ Sign up, upload documents (PDF, TXT, MD) and chat with them. Every answer cites 
 
 ## For reviewers
 
-- **Demo video:** [docs/demo.mp4](docs/demo.mp4), 2 minutes with narration. Open it on GitHub and it plays in the browser.- **Run:** see [Run it](#run-it) if you don't have the `.env`.
+- **Demo video:** [docs/demo.mp4](docs/demo.mp4), 2 minutes with narration. Open it on GitHub and it plays in the browser.
+- **Run:** see [Run it](#run-it) if you don't have the `.env`.
 - **AI setup and where the AI was wrong:** [AI setup](#ai-setup).
 
 | Cited answer | Refusal | Documents and injection badge |
