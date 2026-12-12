@@ -1,66 +1,84 @@
 "use client";
 
+import { FileUp } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
-import { createChat, listChats } from "@/features/chats/api";
+import { AppShell } from "@/components/app-shell";
+import { Skeleton, State } from "@/components/state";
+import { Button, buttonClass } from "@/components/ui/button";
+import { listChats } from "@/features/chats/api";
 import { ChatView } from "@/features/chats/components/chat-view";
+import { listDocuments } from "@/features/documents/api";
 import { useLoad } from "@/lib/use-load";
 
 export default function ChatPage() {
-  const { data, error, setError, refresh } = useLoad(listChats, "Couldn't load chats.");
-  const chats = data ?? [];
+  const chats = useLoad(listChats, "Couldn't load chats.");
+  const { data: documents } = useLoad(listDocuments, "Couldn't load documents.");
   const [selected, setSelected] = useState<string | null>(null);
+  // Changes only when the user picks a chat, so creating one mid-send keeps the view mounted
+  const [viewKey, setViewKey] = useState(0);
 
-  async function onNewChat() {
-    try {
-      const chat = await createChat();
-      setSelected(chat.id);
-      await refresh();
-    } catch {
-      setError("Couldn't start a chat.");
-    }
+  function open(id: string | null) {
+    setSelected(id);
+    setViewKey((k) => k + 1);
   }
 
+  const rail = chats.error ? (
+    <div className="flex flex-col items-start gap-2 px-2 text-sm text-danger">
+      {chats.error}
+      <Button variant="secondary" size="sm" onClick={() => void chats.refresh()}>
+        Retry
+      </Button>
+    </div>
+  ) : !chats.data ? (
+    <div className="flex flex-col gap-2">
+      <Skeleton className="h-7" />
+      <Skeleton className="h-7" />
+      <Skeleton className="h-7" />
+    </div>
+  ) : chats.data.length === 0 ? (
+    <p className="px-2 text-sm text-muted">No chats yet.</p>
+  ) : (
+    <ul className="flex flex-col gap-0.5 text-sm">
+      {chats.data.map((c) => (
+        <li key={c.id}>
+          <button
+            onClick={() => open(c.id)}
+            aria-current={c.id === selected ? "page" : undefined}
+            className="w-full truncate rounded-control px-2 py-1.5 text-left hover:bg-canvas aria-[current=page]:bg-canvas aria-[current=page]:font-medium"
+          >
+            {c.title ?? "New chat"}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+
   return (
-    <main className="mx-auto flex max-w-4xl gap-8 p-8">
-      <aside className="w-56 shrink-0">
-        <p className="flex gap-3 text-sm">
-          <Link href="/" className="underline">
-            Home
-          </Link>
-          <Link href="/documents" className="underline">
-            Documents
-          </Link>
-        </p>
-        <h1 className="mt-2 text-2xl font-semibold">Chats</h1>
-        <button
-          onClick={() => void onNewChat()}
-          className="mt-4 rounded bg-neutral-900 px-3 py-2 text-sm text-white"
-        >
-          New chat
-        </button>
-        {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
-        <ul className="mt-4 flex flex-col gap-1 text-sm">
-          {chats.map((c) => (
-            <li key={c.id}>
-              <button
-                onClick={() => setSelected(c.id)}
-                className={`w-full truncate rounded px-2 py-1 text-left ${c.id === selected ? "bg-neutral-100 font-medium" : ""}`}
-              >
-                {c.title ?? "New chat"}
-              </button>
-            </li>
-          ))}
-        </ul>
-      </aside>
-      <section className="flex-1">
-        {selected ? (
-          <ChatView key={selected} chatId={selected} onAnswered={() => void refresh()} />
-        ) : (
-          <p className="mt-12 text-sm text-neutral-600">Start a new chat or pick one.</p>
-        )}
-      </section>
-    </main>
+    <AppShell chats={rail} documentCount={documents?.length} onNewChat={() => open(null)}>
+      {documents?.length === 0 ? (
+        <State
+          icon={FileUp}
+          title="Upload a document to start"
+          body="Answers come only from your documents, so add one first."
+          action={
+            <Link href="/documents" className={buttonClass("primary", "sm")}>
+              Go to documents
+            </Link>
+          }
+        />
+      ) : (
+        <ChatView
+          key={viewKey}
+          initialChatId={selected}
+          onCreated={(id) => {
+            setSelected(id);
+            void chats.refresh();
+          }}
+          onAnswered={() => void chats.refresh()}
+        />
+      )}
+    </AppShell>
   );
 }

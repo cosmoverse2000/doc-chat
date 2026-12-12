@@ -1,8 +1,11 @@
 "use client";
 
-import Link from "next/link";
+import { AlertCircle, FileText } from "lucide-react";
 import { useEffect } from "react";
 
+import { AppShell } from "@/components/app-shell";
+import { Skeleton, State } from "@/components/state";
+import { Button } from "@/components/ui/button";
 import { listDocuments } from "@/features/documents/api";
 import { DocumentList } from "@/features/documents/components/document-list";
 import { UploadForm } from "@/features/documents/components/upload-form";
@@ -21,19 +24,40 @@ export default function DocumentsPage() {
   }, [processing, refresh]);
 
   return (
-    <main className="mx-auto max-w-xl p-8">
-      <p className="flex gap-3 text-sm">
-        <Link href="/" className="underline">
-          Home
-        </Link>
-        <Link href="/chat" className="underline">
-          Chat
-        </Link>
-      </p>
-      <h1 className="mt-2 text-2xl font-semibold">Documents</h1>
-      <UploadForm onUploaded={() => void refresh()} />
-      {error && <p className="mt-4 text-sm text-red-600">{error}</p>}
-      {documents && <DocumentList documents={documents} onChanged={() => void refresh()} />}
-    </main>
+    <AppShell documentCount={documents?.length}>
+      <h1 className="text-2xl font-semibold">Documents</h1>
+      <p className="mt-1 text-sm text-muted">Answers come only from the files you add here.</p>
+      <div className="mt-6">
+        <UploadForm onUploaded={() => void refresh()} />
+      </div>
+      <div className="mt-6">
+        {error ? (
+          <State
+            tone="error"
+            icon={AlertCircle}
+            title={error}
+            action={
+              <Button variant="secondary" size="sm" onClick={() => void refresh()}>
+                Retry
+              </Button>
+            }
+          />
+        ) : !documents ? (
+          <div className="flex flex-col gap-2">
+            <Skeleton className="h-10" />
+            <Skeleton className="h-10" />
+            <Skeleton className="h-10" />
+          </div>
+        ) : documents.length === 0 ? (
+          <State
+            icon={FileText}
+            title="No documents yet"
+            body="Drop a file in the box above to add your first document."
+          />
+        ) : (
+          <DocumentList documents={documents} onChanged={() => void refresh()} />
+        )}
+      </div>
+    </AppShell>
   );
 }

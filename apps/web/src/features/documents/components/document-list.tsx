@@ -1,13 +1,16 @@
 import { UPLOAD_ACCEPT, type DocumentStatus, type DocumentSummary } from "@doc-chat/shared";
+import { FileText, FileUp, Trash2 } from "lucide-react";
 import { useState, type ChangeEvent } from "react";
 
+import { Button, buttonClass } from "@/components/ui/button";
 import { deleteDocument, uploadVersion } from "@/features/documents/api";
 import { errorMessage } from "@/lib/http";
 
-const BADGE: Record<DocumentStatus, string> = {
-  processing: "bg-amber-100 text-amber-800",
-  ready: "bg-green-100 text-green-800",
-  failed: "bg-red-100 text-red-800",
+const PILL = "inline-block rounded-full px-2 py-0.5 text-xs font-medium first-letter:uppercase";
+const STATUS: Record<DocumentStatus, string> = {
+  processing: "bg-surface text-muted motion-safe:animate-pulse",
+  ready: "bg-ok/10 text-ok",
+  failed: "bg-danger/10 text-danger",
 };
 
 export function DocumentList({
@@ -41,42 +44,51 @@ export function DocumentList({
     }
   }
 
-  if (documents.length === 0) {
-    return <p className="mt-6 text-sm text-neutral-600">No documents yet.</p>;
-  }
   return (
     <>
-      {error && <p className="mt-4 text-sm text-red-600">{error}</p>}
-      <ul className="mt-6 divide-y divide-neutral-200 rounded border border-neutral-200">
+      {error && (
+        <p role="alert" className="mb-4 text-sm text-danger">
+          {error}
+        </p>
+      )}
+      <ul className="divide-y divide-line rounded-panel border border-line">
         {documents.map((doc) => (
-          <li key={doc.id} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
-            <span className="truncate">{doc.title}</span>
-            <span className="flex shrink-0 items-center gap-2">
-              {doc.flags.length > 0 && (
-                <span
-                  title="This document contains text that looks like instructions to an AI. It is treated as plain text, never followed."
-                  className="rounded bg-orange-100 px-2 py-0.5 text-xs text-orange-800"
-                >
-                  possible injection
-                </span>
-              )}
-              {doc.status && (
-                <span className={`rounded px-2 py-0.5 text-xs ${BADGE[doc.status]}`}>
-                  {doc.status}
-                </span>
-              )}
-              <label className="cursor-pointer text-xs underline">
-                New version
+          <li key={doc.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-sm">
+            <FileText className="size-4 shrink-0 text-muted" />
+            <span className="min-w-0 flex-1 truncate">{doc.title}</span>
+            {doc.flags.length > 0 && (
+              <span
+                title="This document contains text that looks like instructions to an AI. It is treated as plain text, never followed."
+                className={`${PILL} bg-warn/10 text-warn`}
+              >
+                Possible injection
+              </span>
+            )}
+            {doc.status && <span className={`${PILL} ${STATUS[doc.status]}`}>{doc.status}</span>}
+            <span className="flex items-center">
+              <label
+                title="Upload new version"
+                className={`${buttonClass("ghost", "sm")} cursor-pointer focus-within:outline-2 focus-within:outline-accent`}
+              >
+                <FileUp className="size-4" />
                 <input
                   type="file"
                   accept={UPLOAD_ACCEPT}
-                  className="hidden"
+                  aria-label={`Upload new version of ${doc.title}`}
+                  className="sr-only"
                   onChange={(e) => onNewVersion(doc, e)}
                 />
               </label>
-              <button onClick={() => onDelete(doc)} className="text-xs text-red-700 underline">
-                Delete
-              </button>
+              <Button
+                variant="ghost"
+                size="sm"
+                title="Delete"
+                aria-label={`Delete ${doc.title}`}
+                onClick={() => onDelete(doc)}
+                className="hover:text-danger"
+              >
+                <Trash2 className="size-4" />
+              </Button>
             </span>
           </li>
         ))}

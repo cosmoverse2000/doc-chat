@@ -5,6 +5,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type SyntheticEvent } from "react";
 
+import { Logo } from "@/components/logo";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { authClient } from "@/lib/auth-client";
 
 export function AuthForm({ mode }: { mode: "login" | "signup" }) {
@@ -39,52 +42,42 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
       setError(message);
       return;
     }
-    router.push("/");
+    router.push("/chat");
     router.refresh();
   }
 
   return (
-    <main className="mx-auto max-w-sm p-8">
-      <h1 className="text-2xl font-semibold">
-        {isSignup ? "Create account" : "Log in"}
-      </h1>
-      <form onSubmit={onSubmit} className="mt-6 flex flex-col gap-3">
-        {isSignup && (
-          <input
-            name="name"
-            placeholder="Name"
-            autoComplete="name"
-            className="rounded border border-neutral-300 px-3 py-2"
-          />
-        )}
-        <input
-          name="email"
-          type="email"
-          placeholder="Email"
-          autoComplete="email"
-          className="rounded border border-neutral-300 px-3 py-2"
-        />
-        <input
-          name="password"
-          type="password"
-          placeholder="Password"
-          autoComplete={isSignup ? "new-password" : "current-password"}
-          className="rounded border border-neutral-300 px-3 py-2"
-        />
-        {error && <p className="text-sm text-red-600">{error}</p>}
-        <button
-          disabled={pending}
-          className="rounded bg-neutral-900 px-3 py-2 text-white disabled:opacity-50"
-        >
-          {isSignup ? "Sign up" : "Log in"}
-        </button>
-      </form>
-      <p className="mt-4 text-sm text-neutral-600">
-        {isSignup ? "Have an account? " : "New here? "}
-        <Link className="underline" href={isSignup ? "/login" : "/signup"}>
-          {isSignup ? "Log in" : "Sign up"}
+    <main className="flex min-h-screen items-center justify-center bg-surface px-4">
+      <div className="w-full max-w-95 rounded-panel border border-line bg-canvas p-6">
+        <Link href="/" aria-label="DocChat home" className="inline-block">
+          <Logo className="size-8" />
         </Link>
-      </p>
+        <h1 className="mt-4 text-xl font-semibold">{isSignup ? "Create your account" : "Log in"}</h1>
+        <form onSubmit={onSubmit} className="mt-6 flex flex-col gap-4">
+          {isSignup && <Input label="Name" name="name" autoComplete="name" />}
+          <Input label="Email" name="email" type="email" autoComplete="email" />
+          <Input
+            label="Password"
+            name="password"
+            type="password"
+            autoComplete={isSignup ? "new-password" : "current-password"}
+          />
+          {error && (
+            <p role="alert" className="text-sm text-danger">
+              {error}
+            </p>
+          )}
+          <Button type="submit" loading={pending}>
+            {isSignup ? "Sign up" : "Log in"}
+          </Button>
+        </form>
+        <p className="mt-4 text-sm text-muted">
+          {isSignup ? "Have an account? " : "New here? "}
+          <Link className="text-accent underline" href={isSignup ? "/login" : "/signup"}>
+            {isSignup ? "Log in" : "Sign up"}
+          </Link>
+        </p>
+      </div>
     </main>
   );
 }

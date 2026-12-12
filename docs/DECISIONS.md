@@ -33,3 +33,4 @@
 | 29 | Deleting a document also deletes every chat exchange (answer + its question) whose citations name it | The answer text is derived from the document, so keeping it would keep the content | Answers mixing several documents vanish whole |
 | 30 | Injection detection is a small regex list that sets a `possible-prompt-injection` flag; flagged documents stay searchable | The flag warns the user; safety comes from data-only prompting and the citation check | Paraphrased attacks are not flagged |
 | 31 | Eval is `eval/run.mts` (tsx, real Voyage + Gemini, committed authored docs, string-match hits, no LLM judge), not part of `npm test` | Deterministic and free of a second model's bias; tests stay offline and fast | Smoke test on ~10 pairs, not a benchmark; needs live keys |
+| 32 | UI follows NotebookLM / AI Elements patterns with own Tailwind components; lucide-react icons; no shadcn runtime | Proven chat UX without Radix/cva deps | Components are maintained by us |
