@@ -1,7 +1,7 @@
 # Progress (update at the end of every session)
 
 **Current slice:** S5 committed and reviewed; fixes built, waiting for your commit(s): upload `flags` + failed re-upload status, Gemini/Voyage 503 → "try again", chat tidy after delete. S5-D1…D8 all ticked.
-**Next step:** commit the fixes, then S6 (eval script, README, AI setup, demo)
+**Next step:** commit S6, then a fresh-clone `docker compose up --build` check (S6-D4, not done), record the demo. S6 built: eval/ + `npm run eval` (8/9 hits, 3/3 refusals with gemini-3.5-flash) and README.
 
 ## Done
 - [x] S5 code + tests (2026-12-12): `POST /api/documents/:id/versions`, flip in `saveIngestedVersion` (old chunks + file removed, stale versions discarded), `DELETE /api/documents/:id` (rows, chunks, files, chat exchanges citing it), regex injection flag shown as a badge, New version / Delete buttons. 73/73 tests, typecheck and lint clean. S5-D5 browser check and S5-D7 real run not done.
@@ -12,6 +12,7 @@
 - [x] S1 scaffold: workspaces, compose (pg17 + pgvector), Drizzle schema + migrations, Express 5 health, Next 16 + rewrite (2026-12-11)
 
 ## Blockers / needs from Anshul
+- [ ] Gemini free tier is 20 requests/day per model: `gemini-3.8-flash` and `gemini-4-hydrogen` were used up on 2026-12-12; the eval ran with `GEMINI_MODEL=gemini-3.5-flash` as an override (not in .env). Open: why "purchase price for Project Indigo-7" is refused (rerank top 0.635, so Gemini answered found:false or gave no valid citation).
 - [ ] `.env` needs `WEB_ORIGIN=http://localhost:3000` and a `BETTER_AUTH_SECRET` of 32+ characters (the current one works).
 - [ ] A dev user `curl-check-s2@example.com` is left in the local DB from the curl check (delete or ignore).
 - [ ] Dev user `curl-check-s4@example.com` (password `password1234`) with the Indigo-7 test file and one chat is left in the local DB.

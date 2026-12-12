@@ -8,7 +8,8 @@
   "scripts": {
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "eslint .",
-    "test": "npm test --workspaces --if-present"
+    "test": "npm test --workspaces --if-present",
+    "eval": "tsx --env-file=.env eval/run.mts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
