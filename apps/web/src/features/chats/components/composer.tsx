@@ -1,10 +1,11 @@
 import { ArrowUp } from "lucide-react";
-import { useState, type KeyboardEvent, type SyntheticEvent } from "react";
+import { useRef, useState, type KeyboardEvent, type SyntheticEvent } from "react";
 
 import { Button } from "@/components/ui/button";
 
 export function Composer({ onSend, pending }: { onSend: (text: string) => void; pending: boolean }) {
   const [value, setValue] = useState("");
+  const areaRef = useRef<HTMLTextAreaElement>(null);
   const text = value.trim();
 
   function submit(e?: SyntheticEvent) {
@@ -12,6 +13,7 @@ export function Composer({ onSend, pending }: { onSend: (text: string) => void; 
     if (!text || pending) return;
     onSend(text);
     setValue("");
+    if (areaRef.current) areaRef.current.style.height = "auto"; // undo the auto-grow
   }
 
   function onKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
@@ -24,6 +26,7 @@ export function Composer({ onSend, pending }: { onSend: (text: string) => void; 
       className="flex items-end gap-2 rounded-panel border border-line bg-canvas p-2 shadow-[0_4px_16px_rgb(31_35_40/0.08)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent"
     >
       <textarea
+        ref={areaRef}
         value={value}
         rows={1}
         maxLength={2000}
