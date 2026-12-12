@@ -29,7 +29,8 @@ describe("generateAnswer", () => {
     expect(create.mock.calls[0]![1]).toEqual({ timeout: 15_000, maxRetries: 0 });
   });
 
-  it("turns a 429 or a client-side timeout into a retryable 503", async () => {
+  it("turns a 429 or a client-side timeout into a retryable 503, logged under its stage", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
     class APIConnectionTimeoutError extends Error {}
     for (const failure of [Object.assign(new Error("quota"), { status: 429 }), new APIConnectionTimeoutError()]) {
       create.mockRejectedValue(failure);
@@ -38,6 +39,7 @@ describe("generateAnswer", () => {
 
       expect(err).toBeInstanceOf(AppError);
       expect(err).toMatchObject({ status: 503 });
+      expect(log).toHaveBeenLastCalledWith(expect.stringContaining("stage=gemini-answer"));
     }
   });
 });

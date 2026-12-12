@@ -16,13 +16,19 @@ export class AppError extends Error {
 // The SDKs' timeout errors have no status and set no `name`, so the class name is the only tell
 const TIMEOUT_ERRORS = new Set(["VoyageAITimeoutError", "APIConnectionTimeoutError"]);
 
-// An AI provider rate-limited us (429), is temporarily unavailable (503) or timed out: the client
-// should retry, not treat it as a refusal or a bug. Gemini errors carry `status`, Voyage `statusCode`.
-export function rethrowIfRateLimited(err: unknown) {
+// Logs every provider failure with its stage (never the message, which can quote the request),
+// then maps a 429, a 503 or a timeout to a retryable 503 instead of a refusal or a bug.
+// Gemini errors carry `status`, Voyage `statusCode`.
+export function rethrowIfRateLimited(err: unknown, stage: string) {
   const { status, statusCode } = (err ?? {}) as { status?: unknown; statusCode?: unknown };
   const code = status ?? statusCode;
   const timedOut = err instanceof Error && TIMEOUT_ERRORS.has(err.constructor.name);
-  if (code === 429 || code === 503 || timedOut) {
+  const kind = timedOut ? "timeout" : code === 429 || code === 503 ? "rate-limit" : "error";
+  const name = err instanceof Error ? err.constructor.name : typeof err;
+  console.error(
+    `provider failed stage=${stage} kind=${kind} status=${typeof code === "number" ? code : "-"} error=${name}`,
+  );
+  if (kind !== "error") {
     throw new AppError(503, "The answer service is busy, try again shortly");
   }
 }

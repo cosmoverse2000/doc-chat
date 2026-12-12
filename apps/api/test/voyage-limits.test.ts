@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { embedQuery } from "../src/ai/embed.js";
+import { embedDocuments, embedQuery } from "../src/ai/embed.js";
 import { rerank } from "../src/ai/rerank.js";
 import { AppError } from "../src/middleware/errors.js";
 
@@ -29,6 +29,7 @@ describe("Voyage calls on the chat path", () => {
   });
 
   it("turn a timeout or a 429 into a retryable 503", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
     for (const failure of [new VoyageAITimeoutError("t"), { statusCode: 429 }]) {
       embed.mockRejectedValue(failure);
       rerankCall.mockRejectedValue(failure);
@@ -36,5 +37,18 @@ describe("Voyage calls on the chat path", () => {
       await expect(embedQuery("q")).rejects.toBeInstanceOf(AppError);
       await expect(rerank("q", ["a"], 1)).rejects.toMatchObject({ status: 503 });
     }
+  });
+
+  it("log each failure under its own stage", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    embed.mockRejectedValue(new VoyageAITimeoutError("t"));
+    rerankCall.mockRejectedValue(new VoyageAITimeoutError("t"));
+
+    await embedQuery("q").catch(() => {});
+    await rerank("q", ["a"], 1).catch(() => {});
+    await embedDocuments(["a"]).catch(() => {});
+
+    const stages = log.mock.calls.map(([line]) => /stage=(\S+)/.exec(line as string)?.[1]);
+    expect(stages).toEqual(["voyage-embed", "voyage-rerank", "voyage-ingest-embed"]);
   });
 });

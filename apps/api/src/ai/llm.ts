@@ -35,7 +35,7 @@ async function create(system: string, prompt: string) {
     );
   } catch (err) {
     // Gemini's own 4xx (bad key, quota) must not reach the client as if the client erred
-    rethrowIfRateLimited(err);
+    rethrowIfRateLimited(err, "gemini-answer");
     const status = (err as { status?: unknown }).status;
     throw new Error(`Gemini request failed${typeof status === "number" ? ` (${status})` : ""}`, {
       cause: err,

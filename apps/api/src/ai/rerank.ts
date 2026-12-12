@@ -18,7 +18,7 @@ export async function rerank(
       { timeoutInSeconds: 5, maxRetries: 0 },
     )
     .catch((err: unknown) => {
-      rethrowIfRateLimited(err);
+      rethrowIfRateLimited(err, "voyage-rerank");
       throw err;
     });
   return (res.data ?? []).map((item) => {

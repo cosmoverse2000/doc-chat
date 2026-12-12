@@ -15,15 +15,20 @@ const INGEST_OPTIONS = { timeoutInSeconds: 30, maxRetries: 0 };
 export async function embedDocuments(texts: string[]): Promise<number[][]> {
   const vectors: number[][] = [];
   for (let i = 0; i < texts.length; i += BATCH_SIZE) {
-    const res = await client.embed(
-      {
-        input: texts.slice(i, i + BATCH_SIZE),
-        model: env.VOYAGE_EMBED_MODEL,
-        inputType: "document",
-        outputDimension: EMBEDDING_DIMENSIONS,
-      },
-      INGEST_OPTIONS,
-    );
+    const res = await client
+      .embed(
+        {
+          input: texts.slice(i, i + BATCH_SIZE),
+          model: env.VOYAGE_EMBED_MODEL,
+          inputType: "document",
+          outputDimension: EMBEDDING_DIMENSIONS,
+        },
+        INGEST_OPTIONS,
+      )
+      .catch((err: unknown) => {
+        rethrowIfRateLimited(err, "voyage-ingest-embed");
+        throw err;
+      });
     for (const item of res.data ?? []) {
       if (!item.embedding) throw new Error("Voyage returned no embedding");
       vectors.push(item.embedding);
@@ -45,7 +50,7 @@ export async function embedQuery(text: string): Promise<number[]> {
       QUERY_OPTIONS,
     )
     .catch((err: unknown) => {
-      rethrowIfRateLimited(err);
+      rethrowIfRateLimited(err, "voyage-embed");
       throw err;
     });
   const embedding = res.data?.[0]?.embedding;
