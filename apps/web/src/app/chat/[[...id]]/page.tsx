@@ -77,7 +77,7 @@ export default function ChatPage({ params }: { params: Promise<{ id?: string[] }
 
   return (
     <AppShell chats={rail} documentCount={documents?.length} onNewChat={() => open(null)}>
-      {documents?.length === 0 ? (
+      {documents?.length === 0 && !selected ? (
         <State
           icon={FileUp}
           title="Upload a document to start"
@@ -92,6 +92,7 @@ export default function ChatPage({ params }: { params: Promise<{ id?: string[] }
         <ChatView
           key={viewKey}
           initialChatId={selected}
+          readOnly={documents?.length === 0}
           onCreated={(id) => {
             select(id);
             void chats.refresh();

@@ -13,9 +13,10 @@ type ChatViewProps = {
   initialChatId: string | null;
   onCreated: (id: string) => void;
   onAnswered: () => void;
+  readOnly?: boolean;
 };
 
-export function ChatView({ initialChatId, onCreated, onAnswered }: ChatViewProps) {
+export function ChatView({ initialChatId, onCreated, onAnswered, readOnly }: ChatViewProps) {
   const [chatId, setChatId] = useState(initialChatId);
   const [messages, setMessages] = useState<ChatMessage[] | null>(initialChatId ? null : []);
   const [loadError, setLoadError] = useState(false);
@@ -99,7 +100,11 @@ export function ChatView({ initialChatId, onCreated, onAnswered }: ChatViewProps
         </div>
       )}
       <div ref={endRef} className="sticky bottom-0 mt-auto bg-canvas pb-4">
-        <Composer onSend={(text) => void send(text)} pending={pending !== null} />
+        {readOnly ? (
+          <p className="text-center text-sm text-muted">Upload a document to ask more questions.</p>
+        ) : (
+          <Composer onSend={(text) => void send(text)} pending={pending !== null} />
+        )}
       </div>
     </div>
   );
