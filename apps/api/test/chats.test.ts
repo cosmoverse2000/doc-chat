@@ -3,6 +3,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { embedQuery } from "../src/ai/embed.js";
 import { generateAnswer } from "../src/ai/llm.js";
 import { rerank } from "../src/ai/rerank.js";
+import { AppError } from "../src/middleware/errors.js";
 import { REFUSAL } from "../src/services/answer.js";
 import { newAgent, seedDocument, signUpUser, vec } from "./helpers.js";
 
@@ -10,7 +11,9 @@ vi.mock("../src/ai/embed.js", () => ({ embedQuery: vi.fn() }));
 vi.mock("../src/ai/rerank.js", () => ({ rerank: vi.fn() }));
 vi.mock("../src/ai/llm.js", () => ({ generateAnswer: vi.fn() }));
 
-type Agent = Awaited<ReturnType<typeof signUpUser>>["agent"];
+const BUSY = "The answer service is busy, try again shortly";
+
+type Agent =Awaited<ReturnType<typeof signUpUser>>["agent"];
 
 let owner: Agent;
 let documentId: string;
@@ -91,6 +94,38 @@ describe("chats", () => {
     const chat = await owner.get(`/api/chats/${id}`).expect(200);
     expect(chat.body.messages).toEqual([]);
     expect(chat.body.title).toBeNull();
+  });
+
+  it("returns a JSON 500 and logs the error name and status, not the question", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(embedQuery).mockRejectedValue(
+      Object.assign(new TypeError("fetch failed"), { status: 502 }),
+    );
+    const id = await newChat();
+
+    const res = await owner
+      .post(`/api/chats/${id}/messages`)
+      .send({ content: "SECRET-QUESTION" })
+      .expect(500);
+
+    expect(res.body).toEqual({ error: "Internal server error" });
+    expect(log).toHaveBeenCalledWith("TypeError (502): fetch failed");
+    expect(JSON.stringify(log.mock.calls)).not.toContain("SECRET-QUESTION");
+    log.mockRestore();
+  });
+
+  it("returns a retryable 503 and stores nothing when a provider is busy or timed out", async () => {
+    const id = await newChat();
+    for (const stub of [vi.mocked(embedQuery), vi.mocked(rerank), vi.mocked(generateAnswer)]) {
+      stub.mockRejectedValueOnce(new AppError(503, BUSY));
+
+      const res = await owner.post(`/api/chats/${id}/messages`).send({ content: "Refunds?" });
+
+      expect(res.status).toBe(503);
+      expect(res.body).toEqual({ error: BUSY });
+    }
+    const chat = await owner.get(`/api/chats/${id}`).expect(200);
+    expect(chat.body.messages).toEqual([]);
   });
 
   it("rejects an empty question with 400", async () => {

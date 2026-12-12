@@ -12,7 +12,11 @@ export async function rerank(
   topK: number,
 ): Promise<{ index: number; score: number }[]> {
   const res = await client
-    .rerank({ query, documents, model: env.VOYAGE_RERANK_MODEL, topK })
+    .rerank(
+      { query, documents, model: env.VOYAGE_RERANK_MODEL, topK },
+      // Part of the 30s chat budget (DECISIONS 33)
+      { timeoutInSeconds: 5, maxRetries: 0 },
+    )
     .catch((err: unknown) => {
       rethrowIfRateLimited(err);
       throw err;

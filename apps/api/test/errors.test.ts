@@ -21,6 +21,11 @@ describe("error middleware", () => {
         expect.objectContaining({ status: 503 }),
       );
     }
+    class VoyageAITimeoutError extends Error {}
+    class APIConnectionTimeoutError extends Error {}
+    for (const err of [new VoyageAITimeoutError("t"), new APIConnectionTimeoutError("t")]) {
+      expect(() => rethrowIfRateLimited(err)).toThrow(expect.objectContaining({ status: 503 }));
+    }
     expect(() => rethrowIfRateLimited({ statusCode: 500 })).not.toThrow();
     expect(() => rethrowIfRateLimited(new Error("boom"))).not.toThrow();
   });

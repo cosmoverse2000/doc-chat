@@ -20,7 +20,9 @@ export async function getJson<T>(
     const message =
       body && typeof body === "object" && "error" in body && typeof body.error === "string"
         ? body.error
-        : `Request failed: ${res.status}`;
+        : res.status >= 500
+          ? "The service is busy. Try again in a moment."
+          : `Request failed: ${res.status}`;
     throw new ApiError(res.status, message);
   }
   return parse(body);

@@ -21,14 +21,18 @@ export type LlmAnswer = z.infer<typeof answerSchema>;
 
 async function create(system: string, prompt: string) {
   try {
-    return await ai.interactions.create({
-      model: env.GEMINI_MODEL,
-      system_instruction: system,
-      input: prompt,
-      response_format: { type: "text", mime_type: "application/json", schema: ANSWER_JSON_SCHEMA },
-      // Document text must not be kept on the provider's side
-      store: false,
-    });
+    return await ai.interactions.create(
+      {
+        model: env.GEMINI_MODEL,
+        system_instruction: system,
+        input: prompt,
+        response_format: { type: "text", mime_type: "application/json", schema: ANSWER_JSON_SCHEMA },
+        // Document text must not be kept on the provider's side
+        store: false,
+      },
+      // Part of the 30s chat budget (DECISIONS 33); the SDK default is 5 attempts
+      { timeout: 15_000, maxRetries: 0 },
+    );
   } catch (err) {
     // Gemini's own 4xx (bad key, quota) must not reach the client as if the client erred
     rethrowIfRateLimited(err);

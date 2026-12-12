@@ -13,12 +13,16 @@ export class AppError extends Error {
   }
 }
 
-// An AI provider rate-limited us (429) or is temporarily unavailable (503): the client should
-// retry, not treat it as a refusal or a bug. Gemini errors carry `status`, Voyage `statusCode`.
+// The SDKs' timeout errors have no status and set no `name`, so the class name is the only tell
+const TIMEOUT_ERRORS = new Set(["VoyageAITimeoutError", "APIConnectionTimeoutError"]);
+
+// An AI provider rate-limited us (429), is temporarily unavailable (503) or timed out: the client
+// should retry, not treat it as a refusal or a bug. Gemini errors carry `status`, Voyage `statusCode`.
 export function rethrowIfRateLimited(err: unknown) {
   const { status, statusCode } = (err ?? {}) as { status?: unknown; statusCode?: unknown };
   const code = status ?? statusCode;
-  if (code === 429 || code === 503) {
+  const timedOut = err instanceof Error && TIMEOUT_ERRORS.has(err.constructor.name);
+  if (code === 429 || code === 503 || timedOut) {
     throw new AppError(503, "The answer service is busy, try again shortly");
   }
 }
@@ -48,6 +52,12 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
     res.status(err.status).json({ error: STATUS_CODES[err.status] });
     return;
   }
-  console.error(err instanceof Error ? err.message : "Unknown error");
+  // The ai/* modules keep document text out of their error messages
+  const status = (err as { status?: unknown } | null)?.status;
+  console.error(
+    err instanceof Error
+      ? `${err.constructor.name}${typeof status === "number" ? ` (${status})` : ""}: ${err.message}`
+      : "Unknown error",
+  );
   res.status(500).json({ error: "Internal server error" });
 };
