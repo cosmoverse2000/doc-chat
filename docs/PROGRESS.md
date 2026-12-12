@@ -1,9 +1,11 @@
 # Progress (update at the end of every session)
 
-**Current slice:** S5 committed and reviewed; fixes built, waiting for your commit(s): upload `flags` + failed re-upload status, Gemini/Voyage 503 → "try again", chat tidy after delete. S5-D1…D8 all ticked.
-**Next step:** commit S6, then a fresh-clone `docker compose up --build` check (S6-D4, not done), record the demo. S6 built: eval/ + `npm run eval` (8/9 hits, 3/3 refusals with gemini-3.5-flash) and README.
+**Current slice:** S6 done (S6-D1…D6 ticked); /code-review medium fixes applied to eval/run.mts and docs, waiting for your commit.
+**Next step:** S6 committed (6c94dc3) and fresh-clone check passed (S6-D4). Left: record the demo, submit. Optional: /code-review medium on S6, upload one long real table PDF before the demo.
 
 ## Done
+- [x] Structure refactor, no behaviour change (2026-12-12): shared split into schemas/<domain>.ts (+ `UPLOAD_ACCEPT`, was duplicated), web `features/{documents,chats}` + `lib/{http,health,use-load}.ts` (`useLoad` replaces two copied load/401 blocks, `errorMessage` replaces four), `services/{prompt,citations}.ts` out of answer.ts, `.claude/rules/structure.md`. Waiting on your typecheck/lint/test run. UI pass is a separate session.
+- [x] S6 eval (`npm run eval`, 8/9 hits, 3/3 refusals), README, fresh-clone check (2026-12-12)
 - [x] S5 code + tests (2026-12-12): `POST /api/documents/:id/versions`, flip in `saveIngestedVersion` (old chunks + file removed, stale versions discarded), `DELETE /api/documents/:id` (rows, chunks, files, chat exchanges citing it), regex injection flag shown as a badge, New version / Delete buttons. 73/73 tests, typecheck and lint clean. S5-D5 browser check and S5-D7 real run not done.
 - [x] S4 hybrid retrieval (pgvector + tsvector, RRF k=60) → Voyage rerank → threshold refusal → Gemini answer → citation check, chat page with citation chips (2026-12-11)
 - [x] S3 upload → pg-boss → parse → chunk → embed, documents page with status (2026-12-11; D6 browser click-through still open)
@@ -12,6 +14,7 @@
 - [x] S1 scaffold: workspaces, compose (pg17 + pgvector), Drizzle schema + migrations, Express 5 health, Next 16 + rewrite (2026-12-11)
 
 ## Blockers / needs from Anshul
+- [ ] When Gemini is rate-limited the SDK retries for about 35s; the Next proxy gives up first, so :3000 shows a bare 500 instead of "try again shortly" (the API answers 503 correctly on :4000). Not fixed.
 - [ ] Gemini free tier is 20 requests/day per model: `gemini-3.8-flash` and `gemini-4-hydrogen` were used up on 2026-12-12; the eval ran with `GEMINI_MODEL=gemini-3.5-flash` as an override (not in .env). Open: why "purchase price for Project Indigo-7" is refused (rerank top 0.635, so Gemini answered found:false or gave no valid citation).
 - [ ] `.env` needs `WEB_ORIGIN=http://localhost:3000` and a `BETTER_AUTH_SECRET` of 32+ characters (the current one works).
 - [ ] A dev user `curl-check-s2@example.com` is left in the local DB from the curl check (delete or ignore).

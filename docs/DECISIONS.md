@@ -4,7 +4,7 @@
 |---|---|---|---|
 | 1 | Postgres + pgvector, not a vector DB | One store means one delete, and user scoping happens in SQL joins | Less scale than a dedicated vector DB |
 | 2 | Hybrid search (vector + tsvector) with RRF | Exact terms in contracts and tables (IDs, numbers) are missed by vectors alone | More SQL |
-| 3 | Rerank + refusal threshold before the LLM | "Wrong answer worse than none": no context means no generation | Some answerable questions get refused; the threshold is tuned with eval |
+| 3 | Rerank + refusal threshold before the LLM | "Wrong answer worse than none": no context means no generation | Some answerable questions get refused; the threshold is left at 0.4 (not tuned) |
 | 4 | LlamaParse for PDFs | Free Node libraries lose table structure, and tables are a core requirement | A third party sees documents (README risk). It's isolated behind parse.ts so it can be swapped |
 | 5 | Gemini API (free tier) for answers | No paid key, and the brief leaves the model choice open | Free-tier data terms and rate limits. Production needs a paid tier. Kept behind llm.ts |
 | 6 | Voyage voyage-4 + rerank | Strong retrieval quality, and the free tier covers the demo | Another processor |
@@ -32,4 +32,4 @@
 | 28 | Re-upload adds a version via `POST /api/documents/:id/versions`; the old version stays current until the new one is ready, then one transaction flips and deletes the old chunks and file | No gap with no answers and a failed re-upload loses nothing; old content can never be retrieved | No "ask about v1"; a stale finishing version is discarded |
 | 29 | Deleting a document also deletes every chat exchange (answer + its question) whose citations name it | The answer text is derived from the document, so keeping it would keep the content | Answers mixing several documents vanish whole |
 | 30 | Injection detection is a small regex list that sets a `possible-prompt-injection` flag; flagged documents stay searchable | The flag warns the user; safety comes from data-only prompting and the citation check | Paraphrased attacks are not flagged |
-| 31 | Eval is `eval/run.ts` (tsx, real Voyage + Gemini, committed authored docs, string-match hits, no LLM judge), not part of `npm test` | Deterministic and free of a second model's bias; tests stay offline and fast | Smoke test on ~10 pairs, not a benchmark; needs live keys |
+| 31 | Eval is `eval/run.mts` (tsx, real Voyage + Gemini, committed authored docs, string-match hits, no LLM judge), not part of `npm test` | Deterministic and free of a second model's bias; tests stay offline and fast | Smoke test on ~10 pairs, not a benchmark; needs live keys |
