@@ -118,12 +118,12 @@ flowchart TB
 
 | Layer | Where | Job |
 | --- | --- | --- |
-| UI | `apps/web` | Pages and components; talks only to `/api/*` |
+| UI | `apps/web/src` | Thin pages in `app/`, code grouped by feature in `features/` (api calls + components), shared helpers in `lib/`; talks only to `/api/*` |
 | API | `apps/api/src/routes`, `middleware` | HTTP, auth guard, input checks |
 | Services | `apps/api/src/services` | Upload checks, ingest, chunking, answer building, injection flag |
 | Repositories | `apps/api/src/repos` | All SQL; owner check lives here |
 | AI modules | `apps/api/src/ai` | One module per provider, so tests stub the module, not HTTP |
-| Shared | `packages/shared` | zod schemas and types used by web and api |
+| Shared | `packages/shared/src/schemas` | One zod schema file per domain (auth, documents, chats, health) with the types inferred from them, used by web and api |
 | Data | Postgres + `uploads` volume | Rows, vectors, full-text index, files, job queue |
 
 ### 3. Ingest flow (upload to ready)
