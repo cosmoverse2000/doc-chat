@@ -1,15 +1,14 @@
-import { UPLOAD_TYPES, type DocumentStatus, type DocumentSummary } from "@doc-chat/shared";
+import { UPLOAD_ACCEPT, type DocumentStatus, type DocumentSummary } from "@doc-chat/shared";
 import { useState, type ChangeEvent } from "react";
 
-import { deleteDocument, uploadVersion } from "@/lib/api";
+import { deleteDocument, uploadVersion } from "@/features/documents/api";
+import { errorMessage } from "@/lib/http";
 
 const BADGE: Record<DocumentStatus, string> = {
   processing: "bg-amber-100 text-amber-800",
   ready: "bg-green-100 text-green-800",
   failed: "bg-red-100 text-red-800",
 };
-
-const ACCEPT = [...Object.keys(UPLOAD_TYPES), ...Object.values(UPLOAD_TYPES)].join(",");
 
 export function DocumentList({
   documents,
@@ -26,7 +25,7 @@ export function DocumentList({
       await action();
       onChanged();
     } catch (err) {
-      setError(err instanceof Error ? err.message : fallback);
+      setError(errorMessage(err, fallback));
     }
   }
 
@@ -70,7 +69,7 @@ export function DocumentList({
                 New version
                 <input
                   type="file"
-                  accept={ACCEPT}
+                  accept={UPLOAD_ACCEPT}
                   className="hidden"
                   onChange={(e) => onNewVersion(doc, e)}
                 />

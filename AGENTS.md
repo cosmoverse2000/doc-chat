@@ -20,5 +20,5 @@ Users sign up, upload documents and chat with them using RAG, with cited answers
 ## Rules
 - Every slice is vertical: DB, then API, then UI, then a test, then a commit. Keep slices small and the diff minimal.
 - Look up current library APIs with Context7 before writing code against them.
-- Security, RAG and testing rules are in .claude/rules/. They're non-negotiable.
+- Security, RAG, testing and structure rules are in .claude/rules/. They're non-negotiable.
 - Don't add a dependency that duplicates one already present. No hand-rolled auth or crypto.

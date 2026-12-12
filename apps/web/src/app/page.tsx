@@ -1,5 +1,5 @@
 import { SessionBar } from "@/components/session-bar";
-import { getHealth } from "@/lib/api";
+import { getHealth } from "@/lib/health";
 
 export const dynamic = "force-dynamic";
 

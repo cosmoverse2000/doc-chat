@@ -1,9 +1,8 @@
-import { UPLOAD_TYPES } from "@doc-chat/shared";
+import { UPLOAD_ACCEPT } from "@doc-chat/shared";
 import { useState, type SyntheticEvent } from "react";
 
-import { uploadDocument } from "@/lib/api";
-
-const ACCEPT = [...Object.keys(UPLOAD_TYPES), ...Object.values(UPLOAD_TYPES)].join(",");
+import { uploadDocument } from "@/features/documents/api";
+import { errorMessage } from "@/lib/http";
 
 export function UploadForm({ onUploaded }: { onUploaded: () => void }) {
   const [error, setError] = useState<string | null>(null);
@@ -24,7 +23,7 @@ export function UploadForm({ onUploaded }: { onUploaded: () => void }) {
       form.reset();
       onUploaded();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Upload failed.");
+      setError(errorMessage(err, "Upload failed."));
     } finally {
       setPending(false);
     }
@@ -32,7 +31,7 @@ export function UploadForm({ onUploaded }: { onUploaded: () => void }) {
 
   return (
     <form onSubmit={onSubmit} className="mt-6 flex items-center gap-3">
-      <input name="file" type="file" accept={ACCEPT} className="text-sm" />
+      <input name="file" type="file" accept={UPLOAD_ACCEPT} className="text-sm" />
       <button
         disabled={pending}
         className="rounded bg-neutral-900 px-3 py-2 text-sm text-white disabled:opacity-50"

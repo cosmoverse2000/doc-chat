@@ -1,34 +1,17 @@
 "use client";
 
-import type { DocumentSummary } from "@doc-chat/shared";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect } from "react";
 
-import { DocumentList } from "@/components/document-list";
-import { UploadForm } from "@/components/upload-form";
-import { ApiError, listDocuments } from "@/lib/api";
+import { listDocuments } from "@/features/documents/api";
+import { DocumentList } from "@/features/documents/components/document-list";
+import { UploadForm } from "@/features/documents/components/upload-form";
+import { useLoad } from "@/lib/use-load";
 
 const POLL_MS = 3000;
 
 export default function DocumentsPage() {
-  const router = useRouter();
-  const [documents, setDocuments] = useState<DocumentSummary[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  const refresh = useCallback(async () => {
-    try {
-      setDocuments(await listDocuments());
-      setError(null);
-    } catch (err) {
-      if (err instanceof ApiError && err.status === 401) router.push("/login");
-      else setError("Couldn't load documents.");
-    }
-  }, [router]);
-
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
+  const { data: documents, error, refresh } = useLoad(listDocuments, "Couldn't load documents.");
 
   const processing = documents?.some((d) => d.status === "processing") ?? false;
   useEffect(() => {

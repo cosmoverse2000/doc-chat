@@ -4,7 +4,8 @@ import { embedQuery } from "../src/ai/embed.js";
 import { generateAnswer } from "../src/ai/llm.js";
 import { rerank } from "../src/ai/rerank.js";
 import { env } from "../src/env.js";
-import { answerQuestion, REFUSAL, validateCitations } from "../src/services/answer.js";
+import { answerQuestion, REFUSAL } from "../src/services/answer.js";
+import { validateCitations } from "../src/services/citations.js";
 import { seedDocument, signUpUser, vec } from "./helpers.js";
 
 vi.mock("../src/ai/embed.js", () => ({ embedQuery: vi.fn() }));

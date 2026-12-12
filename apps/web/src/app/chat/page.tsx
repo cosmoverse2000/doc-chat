@@ -1,31 +1,16 @@
 "use client";
 
-import type { ChatSummary } from "@doc-chat/shared";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 
-import { ChatView } from "@/components/chat-view";
-import { ApiError, createChat, listChats } from "@/lib/api";
+import { createChat, listChats } from "@/features/chats/api";
+import { ChatView } from "@/features/chats/components/chat-view";
+import { useLoad } from "@/lib/use-load";
 
 export default function ChatPage() {
-  const router = useRouter();
-  const [chats, setChats] = useState<ChatSummary[]>([]);
+  const { data, error, setError, refresh } = useLoad(listChats, "Couldn't load chats.");
+  const chats = data ?? [];
   const [selected, setSelected] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  const refresh = useCallback(async () => {
-    try {
-      setChats(await listChats());
-    } catch (err) {
-      if (err instanceof ApiError && err.status === 401) router.push("/login");
-      else setError("Couldn't load chats.");
-    }
-  }, [router]);
-
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
 
   async function onNewChat() {
     try {

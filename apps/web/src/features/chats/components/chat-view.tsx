@@ -1,32 +1,9 @@
 import type { ChatMessage } from "@doc-chat/shared";
 import { useEffect, useState, type SyntheticEvent } from "react";
 
-import { CitationChip } from "@/components/citation-chip";
-import { getChat, sendMessage } from "@/lib/api";
-
-function Message({ message }: { message: ChatMessage }) {
-  if (message.role === "user") {
-    return <p className="ml-auto max-w-[80%] rounded bg-neutral-900 px-3 py-2 text-sm text-white">{message.content}</p>;
-  }
-  // An answer without citations is a refusal
-  if (message.citations.length === 0) {
-    return (
-      <p className="max-w-[80%] rounded border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-        {message.content}
-      </p>
-    );
-  }
-  return (
-    <div className="max-w-[80%] rounded border border-neutral-200 px-3 py-2 text-sm">
-      <p className="whitespace-pre-wrap">{message.content}</p>
-      <div className="mt-2 flex flex-col gap-1">
-        {message.citations.map((c) => (
-          <CitationChip key={c.n} citation={c} />
-        ))}
-      </div>
-    </div>
-  );
-}
+import { getChat, sendMessage } from "@/features/chats/api";
+import { Message } from "@/features/chats/components/message";
+import { errorMessage } from "@/lib/http";
 
 export function ChatView({ chatId, onAnswered }: { chatId: string; onAnswered: () => void }) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -52,7 +29,7 @@ export function ChatView({ chatId, onAnswered }: { chatId: string; onAnswered: (
       setMessages((await getChat(chatId)).messages);
       onAnswered();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't get an answer.");
+      setError(errorMessage(err, "Couldn't get an answer."));
     } finally {
       setPending(false);
     }
