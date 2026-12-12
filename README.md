@@ -3,7 +3,7 @@
 Sign up, upload documents (PDF, TXT, MD) and chat with them. Every answer cites the document and page it came from, and the app says "I couldn't find this in your documents" instead of guessing.
 
 > **Reviewers, start here (3 minutes):**
-> 1. Put the `.env` from the submission email in the repo root and run `docker compose up --build`, then open http://localhost:3000.
+> 1. If you got the submission zip, the `.env` is already in it; otherwise put the `.env` from the submission email in the repo root. Then run `docker compose up --build` and open http://localhost:3000.
 > 2. Sign up, upload the 4 files from [eval/docs/](eval/docs/), and ask the questions in [Try it in 3 minutes](#try-it-in-3-minutes).
 > 3. Expect cited answers, one refusal, and an ignored injection. Demo video: [docs/demo.mp4](docs/demo.mp4) (2 min)
 
