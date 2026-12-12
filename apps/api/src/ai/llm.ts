@@ -30,8 +30,8 @@ async function create(system: string, prompt: string) {
         // Document text must not be kept on the provider's side
         store: false,
       },
-      // Part of the 30s chat budget (DECISIONS 33); the SDK default is 5 attempts
-      { timeout: 15_000, maxRetries: 0 },
+      // Free tier can be slow; 60s fits the 90s proxy limit (DECISIONS 35); the SDK default is 5 attempts
+      { timeout: 60_000, maxRetries: 0 },
     );
   } catch (err) {
     // Gemini's own 4xx (bad key, quota) must not reach the client as if the client erred

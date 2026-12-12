@@ -26,7 +26,7 @@ describe("generateAnswer", () => {
 
     await generateAnswer("system", "prompt");
 
-    expect(create.mock.calls[0]![1]).toEqual({ timeout: 15_000, maxRetries: 0 });
+    expect(create.mock.calls[0]![1]).toEqual({ timeout: 60_000, maxRetries: 0 });
   });
 
   it("turns a 429 or a client-side timeout into a retryable 503, logged under its stage", async () => {
